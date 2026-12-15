@@ -7,14 +7,14 @@
 <title>FIREWALL.EXE — Unit 3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/cyber.css?v=3.0">
-<script src="../assets/config.js?v=3.0"></script>
-<script src="../assets/core.js?v=3.0"></script>
+<link rel="stylesheet" href="../assets/cyber.css?v=3.1">
+<script src="../assets/config.js?v=3.1"></script>
+<script src="../assets/core.js?v=3.1"></script>
 <style>
   table.acl td{padding:3px 4px;vertical-align:middle}
   table.acl select,table.acl input{font-size:14px;padding:3px 5px;width:100%}
   table.acl input.bad{border-color:var(--red)}
-  table.acl .ctl button{background:transparent;border:1px solid var(--g-dark);color:var(--g);cursor:pointer;font-family:var(--dos);font-size:18px;padding:0 6px}
+  table.acl .ctl button{background:transparent;border:1px solid var(--g-dark);color:var(--g);cursor:pointer;font-family:var(--dos);font-size-adjust:none;font-size:18px;padding:0 6px}
   table.acl .ctl button:hover{background:var(--g);color:var(--ink)}
   table.acl tr.implicit td{color:var(--g-dim);font-style:italic}
   table.acl tr.fired td{background:rgba(var(--g-rgb),.18)}
@@ -22,7 +22,7 @@
   .opt{display:block;width:100%;text-align:left;margin:6px 0}
   .pkt{font-family:var(--mono);background:var(--void);border:1px solid var(--g-dark);padding:8px 12px;margin:10px 0}
   .lvlmap{display:flex;gap:6px;flex-wrap:wrap}
-  .lvlmap span{font-family:var(--dos);font-size:20px;border:1px solid var(--g-dark);padding:0 8px;color:var(--g-dim)}
+  .lvlmap span{font-family:var(--dos);font-size-adjust:none;font-size:20px;border:1px solid var(--g-dark);padding:0 8px;color:var(--g-dim)}
   .lvlmap span.on{border-color:var(--g);color:var(--g-hi)}
   .lvlmap span.done{background:var(--g);color:var(--ink)}
 </style>

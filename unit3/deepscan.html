@@ -7,21 +7,21 @@
 <title>DEEP SCAN — Unit 3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/cyber.css?v=3.0">
-<script src="../assets/config.js?v=3.0"></script>
-<script src="../assets/core.js?v=3.0"></script>
+<link rel="stylesheet" href="../assets/cyber.css?v=3.1">
+<script src="../assets/config.js?v=3.1"></script>
+<script src="../assets/core.js?v=3.1"></script>
 <style>
   .depth{display:flex;flex-direction:column-reverse;gap:4px;margin:8px 0}
-  .lvl{display:flex;justify-content:space-between;border:1px solid var(--g-dark);padding:3px 10px;font-family:var(--dos);font-size:21px;color:var(--g-dim);text-shadow:none}
+  .lvl{display:flex;justify-content:space-between;border:1px solid var(--g-dark);padding:3px 10px;font-family:var(--dos);font-size-adjust:none;font-size:21px;color:var(--g-dim);text-shadow:none}
   .lvl.hit{background:var(--g);color:var(--ink)}
   .lvl.t5{border-color:var(--amber)}
   .lvl.t5.hit{background:var(--amber)}
-  .q{font-family:var(--dos);font-size:36px;line-height:1.15;color:var(--g-hi);margin:6px 0 14px}
+  .q{font-family:var(--dos);font-size-adjust:none;font-size:36px;line-height:1.15;color:var(--g-hi);margin:6px 0 14px}
   .ans-board .tier{margin:8px 0}
-  .ans-board .tier b{font-family:var(--dos);font-weight:400;font-size:21px;display:inline-block;min-width:170px}
+  .ans-board .tier b{font-family:var(--dos);font-size-adjust:none;font-weight:400;font-size:21px;display:inline-block;min-width:170px}
   .you{background:var(--g);color:var(--ink);text-shadow:none;padding:0 4px}
   #answer{font-size:24px;text-transform:uppercase}
-  .tierbadge{font-family:var(--dos);font-size:46px;line-height:1}
+  .tierbadge{font-family:var(--dos);font-size-adjust:none;font-size:46px;line-height:1}
 </style>
 </head>
 <body>
@@ -35,7 +35,7 @@
         <p class="mt0">Each prompt has many right answers. Basic answers keep you near the surface. Precise, expert answers dive deep.</p>
         <p>Example: <i class="hi">"Name an attack that hurts AVAILABILITY."</i><br>
         "DoS" → <span class="hi">ENTHUSIAST</span> (10) · "Smurf attack" → <span class="hi">NETRUNNER</span> (75) · "Wireless jamming" → <span class="amber">ELITE HACKER</span> (100)</p>
-        <p class="dim small">Spelling is forgiven a little. After each prompt you'll see every accepted answer — that's where the studying happens.</p>
+        <p class="dim small">Spelling is forgiven (and corrected). After each prompt you'll see every accepted answer — that's where the studying happens.</p>
         <button class="btn primary" id="start">BEGIN DIVE</button>
       </div>
       <div class="depth" id="legend"></div>
@@ -49,11 +49,12 @@
       <div class="q" id="q"></div>
       <div id="ask">
         <div class="prompt-line"><span class="ps">&gt;</span><input id="answer" type="text" autocomplete="off" spellcheck="false" placeholder="type your answer + ENTER"></div>
-        <p class="dim small">ENTER to submit · empty answer = pass</p>
+        <p class="big" id="hint" style="min-height:1.4em;margin:.4em 0 0"></p>
+        <p class="dim small">ENTER to submit · empty answer = pass · small typos are OK</p>
       </div>
       <div id="reveal" class="hidden">
         <div class="grid g2">
-          <div class="center"><div class="dim" id="yourAns"></div><div class="tierbadge" id="tierName"></div><div class="big" id="tierPts"></div><div class="small dim" id="why"></div></div>
+          <div class="center"><div class="dim" id="yourAns"></div><div class="tierbadge" id="tierName"></div><div class="big" id="tierPts"></div><div class="small dim" id="why"></div><div class="small" id="spell" style="margin-top:6px"></div></div>
           <div class="depth" id="depth"></div>
         </div>
         <hr><div class="ans-board" id="board"></div>
@@ -449,18 +450,47 @@ function legend(target, hit){
 }
 legend("#legend");
 
+// ---------- answer matching ----------
+// Typo tolerance grows with word length: "fyrewal" → firewall, "smurph" → smurf.
+const TOL = len => len <= 4 ? 0 : len <= 6 ? 1 : len <= 9 ? 2 : 3;   // 4-letter terms (NIDS/NIPS, WPA2/WPA3) must be exact
+const FILLER = /\b(an?|the|attacks?|using|use|via|by|of|it|its|is|to|on|with|type|kind)\b/g;
+// every way of reading what the student typed: as typed, without filler words, without plural "s"
+function forms(input){
+  const raw = String(input || "").toLowerCase();
+  const out = new Set([CY.norm(raw), CY.norm(raw.replace(FILLER, " "))]);
+  // single words and word pairs too, so "smurph atack" can still find "smurf"
+  const words = raw.replace(FILLER, " ").split(/[^a-z0-9]+/).filter(Boolean);
+  words.forEach((w, k) => { out.add(w); if (words[k + 1]) out.add(w + words[k + 1]); });
+  [...out].forEach(f => { if (f.length > 4 && f.endsWith("s")) out.add(f.slice(0, -1)); if (f.length > 5 && f.endsWith("es")) out.add(f.slice(0, -2)); });
+  out.delete(""); return [...out];
+}
+// returns { ans, alias, fuzzy } or null
 function match(input, item){
-  const n = CY.norm(input); if (!n) return null;
-  // pass 1: exact or contained matches (longest alias wins); pass 2: typo-tolerant matches only if pass 1 found nothing
+  const fs = forms(input); if (!fs.length) return null;
+  // pass 1: exact or contained (longest alias wins); pass 2: typo-tolerant only if pass 1 found nothing
   const scan = fuzzy => {
-    let best = null, bestLen = 0;
+    let best = null, bestLen = 0, bestAl = "";
     item.a.forEach(ans => ans.slice(2).forEach(al => {
-      const hit = fuzzy ? CY.close(n, al) : (n === al || (al.length >= 3 && n.includes(al)));
-      if (hit && (al.length > bestLen || (al.length === bestLen && ans[0] > best[0]))) { best = ans; bestLen = al.length; }
+      const hit = fs.some(n => fuzzy ? (al.length >= 4 && CY.lev(n, al) <= TOL(al.length)) : (n === al || (al.length >= 3 && n.includes(al))));
+      if (hit && (al.length > bestLen || (al.length === bestLen && ans[0] > best[0]))) { best = ans; bestLen = al.length; bestAl = al; }
     }));
-    return best;
+    return best ? { ans: best, alias: bestAl, fuzzy } : null;
   };
-  return scan(false) || scan(true);
+  const exact = scan(false), fuzzy = scan(true);
+  // a longer typo-match beats a shorter exact one: "screen subnet" → screened subnet, not just "subnet"
+  const typed = CY.norm(String(input).toLowerCase().replace(FILLER, " ")).length;
+  if (exact && fuzzy && fuzzy.alias.length > exact.alias.length + 2 && typed > exact.alias.length + 2) return fuzzy;
+  return exact || fuzzy;
+}
+// a "near miss": not close enough to accept, but clearly aiming at one answer → suggest it
+function nearMiss(input, item){
+  const fs = forms(input).filter(n => n.length >= 4); if (!fs.length) return null;
+  let best = null, bestD = Infinity;
+  item.a.forEach(ans => ans.slice(2).forEach(al => {
+    if (al.length < 4) return;
+    fs.forEach(n => { const d = CY.lev(n, al); if (d <= TOL(al.length) + 2 && d / Math.max(al.length, n.length) <= 0.5 && d < bestD) { bestD = d; best = ans; } });
+  }));
+  return best;
 }
 
 let run = [], i = 0, score = 0, timer = null, left = 25, done = false;
@@ -476,8 +506,8 @@ function ask(){
   CY.$("#qtitle").textContent = `PROMPT ${i+1} OF 7`;
   CY.$("#q").textContent = run[i].q;
   CY.$("#ask").classList.remove("hidden"); CY.$("#reveal").classList.add("hidden");
-  const a = CY.$("#answer"); a.value = ""; a.focus();
-  tick(); clearInterval(timer); timer = setInterval(() => { left -= .1; tick(); if (left <= 0) submit(); }, 100);
+  const a = CY.$("#answer"); a.value = ""; a.focus(); hinted = false; CY.$("#hint").innerHTML = "";
+  tick(); clearInterval(timer); timer = setInterval(() => { left -= .1; tick(); if (left <= 0) submit(true); }, 100);
 }
 function tick(){
   const s = Math.max(0, left);
@@ -485,10 +515,21 @@ function tick(){
   const b = CY.$("#bar"); CY.$("#barI").style.width = (100*s/25) + "%";
   b.className = "bar" + (s < 5 ? " crit" : s < 10 ? " warn" : "");
 }
-function submit(){
-  if (done) return; done = true; clearInterval(timer);
+let hinted = false;
+function submit(force){
+  if (done) return;
   const val = CY.$("#answer").value.trim();
-  const m = match(val, run[i]);
+  const mm = match(val, run[i]);
+  if (!mm && val && !hinted && !force && left > 0) {          // near miss → hint, keep the clock running, let them retype
+    const nm = nearMiss(val, run[i]);
+    if (nm) {
+      hinted = true; CY.beep("key");
+      CY.$("#hint").innerHTML = `Did you mean <b class="amber">${CY.esc(nm[1].split(/ [·(\/]/)[0])}</b>? Fix the spelling and press ENTER.`;
+      CY.$("#answer").select(); return;
+    }
+  }
+  done = true; clearInterval(timer);
+  const m = mm ? mm.ans : null;
   const t = m ? m[0] : 0;
   const pts = t ? TIERS[t].p : 0;
   score += pts;
@@ -497,6 +538,7 @@ function submit(){
   CY.$("#tierName").innerHTML = t ? `<span class="${t===5?"amber":"hi"}">${TIERS[t].n}</span>` : `<span class="red">NO SIGNAL</span>`;
   CY.$("#tierPts").textContent = `+${pts} pts`;
   CY.$("#why").textContent = t ? WHY[t] : (val ? "That answer isn't on the accepted list for this prompt — check the board below." : "");
+  CY.$("#spell").innerHTML = mm && mm.fuzzy ? `✎ Accepted with a typo — correct spelling: <b class="amber">${CY.esc(m[1])}</b>` : "";
   legend("#depth", t);
   const byTier = {};
   run[i].a.forEach(x => (byTier[x[0]] = byTier[x[0]] || []).push(x));
