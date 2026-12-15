@@ -2,6 +2,8 @@
    CORE: player sign-in, scores, page chrome, sound, helpers
    ===================================================================== */
 (function () {
+  // Site version: bump on every update (shown in the top bar, the menu and C:\CYBER).
+  const VERSION = "2.0";
   const CFG = window.CYBER_CONFIG || { SCORE_URL: "", SECTIONS: ["Section A"] };
   const LS = {
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -183,18 +185,99 @@
     const w = $("#cy-who"); if (!w) return;
     const p = player(); w.textContent = p ? `▣ ${p.name}${tagOf(p)}` : "▣ LOG IN";
   }
+  // ---------- BIOS-style keyboard navigation ----------
+  // Arrow keys move a highlight to the nearest selectable thing in that direction; ENTER selects it.
+  const NAV_EXTRA = "#log div, .slot, #card, [data-kbd]"; // clickable non-buttons that should be reachable
+  function navCandidates() {
+    const scope = document.querySelector(".modal-bg") || document;
+    $$(NAV_EXTRA, scope).forEach(e => { if (!e.hasAttribute("tabindex")) e.setAttribute("tabindex", "0"); });
+    return $$('a[href], button:not([disabled]), input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea, [tabindex="0"]', scope)
+      .filter(e => { if (e.closest(".hidden")) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; });
+  }
+  function kbFocus(e) {
+    $$(".kb-focus").forEach(x => x.classList.remove("kb-focus"));
+    e.classList.add("kb-focus"); e.focus({ preventScroll: true });
+    e.scrollIntoView({ block: "nearest", inline: "nearest" });
+    e.addEventListener("blur", () => e.classList.remove("kb-focus"), { once: true });
+    beep("key");
+  }
+  function navMove(dir) {
+    const c = navCandidates(); if (!c.length) return;
+    const cur = document.activeElement;
+    if (!c.includes(cur)) {   // nothing selected yet: start at the first item visible on screen
+      const vis = c.find(e => { const r = e.getBoundingClientRect(); return r.top >= 40 && r.bottom <= innerHeight; });
+      return kbFocus(vis || c[0]);
+    }
+    const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    let best = null, bestS = Infinity;
+    c.forEach(e => {
+      if (e === cur) return;
+      const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      let along, ortho, overlap;
+      if (dir === "down")  { if (r.top < a.bottom - 4 && y <= ay + 2) return; along = y - ay; ortho = Math.abs(x - ax); overlap = r.left < a.right && r.right > a.left; }
+      if (dir === "up")    { if (r.bottom > a.top + 4 && y >= ay - 2) return; along = ay - y; ortho = Math.abs(x - ax); overlap = r.left < a.right && r.right > a.left; }
+      if (dir === "right") { if (r.left < a.right - 4 && x <= ax + 2) return; along = x - ax; ortho = Math.abs(y - ay); overlap = r.top < a.bottom && r.bottom > a.top; }
+      if (dir === "left")  { if (r.right > a.left + 4 && x >= ax - 2) return; along = ax - x; ortho = Math.abs(y - ay); overlap = r.top < a.bottom && r.bottom > a.top; }
+      if (along <= 0) return;
+      const s = along + ortho * (overlap ? 0.3 : 2.5);
+      if (s < bestS) { bestS = s; best = e; }
+    });
+    if (best) kbFocus(best);
+  }
+  function keyHelp() {
+    if (document.querySelector(".modal-bg")) return;
+    const bg = el("div", { class: "modal-bg" });
+    bg.innerHTML = `<div class="win modal shadow"><div class="title">KEYS.HLP</div>
+      <table class="dos"><tr><th>KEY</th><th>ACTION</th></tr>
+      <tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></td><td>Move the highlight</td></tr>
+      <tr><td><kbd>ENTER</kbd></td><td>Select / press the highlighted item</td></tr>
+      <tr><td><kbd>SPACE</kbd></td><td>Tick a checkbox · flip a flashcard</td></tr>
+      <tr><td><kbd>TAB</kbd></td><td>Jump to the next item in order</td></tr>
+      <tr><td><kbd>↑</kbd> / <kbd>↓</kbd> in a text box</td><td>Leave the text box</td></tr>
+      <tr><td><kbd>ESC</kbd></td><td>Back to the main menu · close a window</td></tr>
+      <tr><td><kbd>F2</kbd></td><td>Study notes (MANUAL.TXT)</td></tr>
+      <tr><td><kbd>F9</kbd></td><td>Hall of Fame</td></tr>
+      <tr><td><kbd>F1</kbd> or <kbd>?</kbd></td><td>This help</td></tr></table>
+      <button class="btn primary" id="kh-x">OK</button></div>`;
+    document.body.appendChild(bg);
+    const x = $("#kh-x", bg); x.focus();
+    const close = () => bg.remove();
+    x.onclick = close; bg.addEventListener("mousedown", e => { if (e.target === bg) close(); });
+    bg.addEventListener("keydown", e => { if (e.key === "Escape" || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); close(); } });
+  }
+  function initKeyNav() {
+    document.addEventListener("keydown", e => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target, tag = t.tagName;
+      const dirs = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+      if (dirs[e.key]) {
+        if (t.closest && t.closest("[data-nokbd]")) return;              // e.g. the NIGHTSHIFT terminal
+        if (tag === "TEXTAREA") return;                                  // let students move inside their writing
+        if (tag === "INPUT" && /text|search/.test(t.type) && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
+        if (e.defaultPrevented) return;                                  // a game already used this key
+        e.preventDefault(); navMove(dirs[e.key]); return;
+      }
+      if (e.key === "Enter" && !e.defaultPrevented && t.matches && t.matches('[tabindex="0"]:not(a):not(button):not(input), input[type=checkbox]')) { e.preventDefault(); t.click(); return; }
+      if ((e.key === "F1" || (e.key === "?" && !/INPUT|TEXTAREA/.test(tag)))) { e.preventDefault(); keyHelp(); }
+    });
+    document.addEventListener("mousedown", () => $$(".kb-focus").forEach(x => x.classList.remove("kb-focus")));
+  }
+
   function mountChrome(o) {
     o = o || {};
+    const head = el("header", { class: "chrome" });
     const bar = el("nav", { class: "topbar" });
     bar.innerHTML = `<a class="brand" href="${o.home || "index.html"}" title="Main menu">C:\\CYBER\\UNIT3&gt;</a>
-      <span>${esc(o.title || "")}</span><span class="grow"></span>
+      <span>${esc(o.title || "")}</span><span class="grow ver">UNIT 3 · v${VERSION}</span>
       <button id="cy-who" class="who" title="Change player"></button>
       <button id="cy-mute" title="Sound on/off"></button>
       <a href="${o.home || "index.html"}">ESC=MENU</a>`;
-    document.body.prepend(bar);
-    const bot = el("div", { class: "botbar" });
-    bot.innerHTML = (o.keys || [["ESC", "Menu"], ["F2", "Notes"], ["F9", "Hall of Fame"]]).map(k => `<span><b>${k[0]}</b>${k[1]}</span>`).join("") + `<span style="margin-left:auto">${esc(CFG.COURSE)} // UNIT 3: SECURING NETWORKS</span>`;
-    document.body.appendChild(bot);
+    const keys = o.keys || [["↑↓←→", "Move"], ["ENTER", "Select"]].concat(o.extraKeys || [], (o.noEsc ? [] : [["ESC", "Menu"]]).concat([["F1", "Keys"], ["F2", "Notes"], ["F9", "Hall of Fame"]]));
+    const kb = el("div", { class: "keybar" });
+    kb.innerHTML = keys.map(k => `<span><b>${k[0]}</b>${k[1]}</span>`).join("");
+    head.appendChild(bar); head.appendChild(kb);
+    document.body.prepend(head);
+    initKeyNav();
     paintWho();
     $("#cy-who").onclick = () => loginModal(true);
     const mb = $("#cy-mute");
@@ -222,5 +305,5 @@
     })();
   }
 
-  window.CY = { ONE, CFG, LS, GAMES, RANKS, rankFor, esc, norm, shuffle, sample, lev, close, $, $$, el, beep, player, ensurePlayer, loginModal, submitScore, fetchBoard, gameOver, mountChrome, typeLines, localBest };
+  window.CY = { VERSION, ONE, CFG, LS, GAMES, RANKS, rankFor, esc, norm, shuffle, sample, lev, close, $, $$, el, beep, player, ensurePlayer, loginModal, submitScore, fetchBoard, gameOver, mountChrome, typeLines, localBest };
 })();
