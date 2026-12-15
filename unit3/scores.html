@@ -44,6 +44,8 @@ CY.$("#sec").innerHTML = `<option value="">ALL SECTIONS</option>` + CY.CFG.SECTI
 CY.$("#tabs").innerHTML = `<button data-v="overall" class="on">OVERALL</button>` + GIDS.map(g => `<button data-v="${g}">${CY.GAMES[g].name}</button>`).join("");
 CY.$$("#tabs button").forEach(b => b.onclick = () => { view = b.dataset.v; CY.$$("#tabs button").forEach(x => x.classList.toggle("on", x === b)); paint(); CY.beep("key"); });
 CY.$("#sec").onchange = paint;
+if (CY.ONE) { CY.$("#sec").style.display = "none"; CY.$(".ctrl label").style.display = "none"; }
+const SC = CY.ONE ? "display:none" : "";
 CY.$("#ref").onclick = load;
 async function load(){
   CY.$("#status").innerHTML = "Connecting<span class='cursor'></span>";
@@ -70,9 +72,9 @@ function paint(){
   list.sort((a,b) => b.score - a.score || a.name.localeCompare(b.name));
   CY.$("#tt").textContent = view === "overall" ? "OVERALL RANKINGS" : CY.GAMES[view].name + " · max " + CY.GAMES[view].max;
   const pod = list.slice(0,3);
-  CY.$("#pod").innerHTML = [1,0,2].filter(i => pod[i]).map(i => `<div class="p${i+1}"><span class="dim">#${i+1}</span><b>${pod[i].score}</b><span class="hi">${CY.esc(pod[i].name)}</span><span class="small dim">${CY.esc(pod[i].section)}</span><span class="small amber">${CY.rankFor(100*pod[i].score/pod[i].max)}</span></div>`).join("");
-  CY.$("#tbl").innerHTML = `<tr><th>#</th><th>OPERATOR</th><th>SECTION</th><th>SCORE</th><th>RANK</th><th>${view === "overall" ? "GAMES" : "PLAYS"}</th></tr>` +
-    (list.length ? list.map((r,i) => `<tr class="${me && me.name === r.name && me.section === r.section ? "me" : ""} ${i===0?"p1":""}"><td class="pos">${i+1}</td><td class="hi">${CY.esc(r.name)}</td><td>${CY.esc(r.section)}</td><td>${r.score}</td><td class="amber">${CY.rankFor(100*r.score/r.max)}</td><td>${view === "overall" ? r.games + "/8" : r.plays}</td></tr>`).join("")
+  CY.$("#pod").innerHTML = [1,0,2].filter(i => pod[i]).map(i => `<div class="p${i+1}"><span class="dim">#${i+1}</span><b>${pod[i].score}</b><span class="hi">${CY.esc(pod[i].name)}</span><span class="small dim" style="${SC}">${CY.esc(pod[i].section)}</span><span class="small amber">${CY.rankFor(100*pod[i].score/pod[i].max)}</span></div>`).join("");
+  CY.$("#tbl").innerHTML = `<tr><th>#</th><th>OPERATOR</th><th style="${SC}">SECTION</th><th>SCORE</th><th>RANK</th><th>${view === "overall" ? "GAMES" : "PLAYS"}</th></tr>` +
+    (list.length ? list.map((r,i) => `<tr class="${me && me.name === r.name && me.section === r.section ? "me" : ""} ${i===0?"p1":""}"><td class="pos">${i+1}</td><td class="hi">${CY.esc(r.name)}</td><td style="${SC}">${CY.esc(r.section)}</td><td>${r.score}</td><td class="amber">${CY.rankFor(100*r.score/r.max)}</td><td>${view === "overall" ? r.games + "/8" : r.plays}</td></tr>`).join("")
       : `<tr><td colspan="6" class="dim center">No scores yet. Be the first operator on the board.</td></tr>`);
 }
 load();

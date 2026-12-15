@@ -150,7 +150,7 @@ function run(raw){
   if (lc === "help" || lc === "?") { out(`GLOBAL: help · hint · ticket · score · clear · menu\nTOOLS FOR THIS INCIDENT: ${S.help.join(" · ")}\nACTIONS: diagnose <attack> · plus whatever the last confirmation tells you to do`, "sys"); return; }
   if (lc === "ticket") { S.alert.forEach(a => out(a, "alert")); return; }
   if (lc === "score") { out(`Score ${score} · this incident worth up to ${pool}`, "sys"); return; }
-  if (lc === "whoami") { const p = CY.player(); out(p ? `${p.name} [${p.section}] — night-shift network technician` : "unknown operator", "sys"); return; }
+  if (lc === "whoami") { const p = CY.player(); out(p ? `${p.name} — night-shift network technician` : "unknown operator", "sys"); return; }
   if (lc === "hint") {
     if (hintIdx >= S.hints.length) { out("No more hints for this incident.", "sys"); return; }
     pool -= 40; out(`HINT (−40): ${S.hints[hintIdx++]}`, "alert"); CY.beep("key"); return;

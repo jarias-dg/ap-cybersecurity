@@ -188,7 +188,7 @@ function tot(){
   CY.$("#tot").textContent = `SELF-SCORE: ${got} / ${max} points  ${"█".repeat(got)}${"░".repeat(max-got)}`;
 }
 CY.$("#copy").onclick = () => {
-  const p = CY.player(); let txt = `AP Cybersecurity · Unit 3 FRQ practice\n${p ? p.name + " [" + p.section + "]" : ""}\n`;
+  const p = CY.player(); let txt = `AP Cybersecurity · Unit 3 FRQ practice\n${p ? p.name : ""}\n`;
   CASES.forEach(C => { const S = saved[C.id]; if (!S) return; txt += `\n=== ${C.name} ===\n`; C.parts.forEach(pt => { txt += `\nPart ${pt.l}:\n${(S.a[pt.l] || "(blank)")}\n`; }); });
   navigator.clipboard.writeText(txt).then(() => { CY.$("#copied").textContent = "Copied — paste it into Google Classroom or a doc."; CY.beep("ok"); }, () => { CY.$("#copied").textContent = "Couldn't copy automatically — select the text manually."; });
 };

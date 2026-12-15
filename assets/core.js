@@ -74,7 +74,9 @@
 
   // ---------- player ----------
   function cleanName(n) { return String(n || "").replace(/[^A-Za-zÀ-ÿ' \-]/g, "").replace(/\s+/g, " ").trim().slice(0, 28).replace(/\b\w/g, c => c.toUpperCase()); }
-  function player() { const p = LS.get("cy_player", null); return p && p.name && p.section ? p : null; }
+  const ONE = CFG.SECTIONS.length <= 1;
+  function player() { const p = LS.get("cy_player", null); if (!p || !p.name) return null; if (ONE) p.section = CFG.SECTIONS[0] || "Class"; return p.section ? p : null; }
+  const tagOf = p => ONE ? "" : ` [${p.section}]`;
   function loginModal(force) {
     return new Promise(resolve => {
       const cur = player();
@@ -82,11 +84,11 @@
       const bg = el("div", { class: "modal-bg" });
       const opts = CFG.SECTIONS.map(s => `<option ${cur && cur.section === s ? "selected" : ""}>${esc(s)}</option>`).join("");
       bg.innerHTML = `<div class="win modal shadow"><div class="title">LOGIN.EXE</div>
-        <p class="dim small mt0">Identify yourself, operator. Your name and section appear on the Hall of Fame.</p>
+        <p class="dim small mt0">Identify yourself, operator. Your name appears on the Hall of Fame.</p>
         <label for="lg-name">FIRST + LAST NAME</label>
         <input id="lg-name" type="text" autocomplete="off" maxlength="28" style="width:100%" value="${cur ? esc(cur.name) : ""}" placeholder="e.g. Sara Al-Kuwari">
-        <label for="lg-sec">SECTION</label>
-        <select id="lg-sec" style="width:100%">${opts}</select>
+        <div style="${CFG.SECTIONS.length > 1 ? "" : "display:none"}"><label for="lg-sec">SECTION</label>
+        <select id="lg-sec" style="width:100%">${opts}</select></div>
         <p id="lg-err" class="bad small"></p>
         <button class="btn primary" id="lg-go">LOG IN</button>
         ${cur ? '<button class="btn ghost" id="lg-x">CANCEL</button>' : ""}</div>`;
@@ -166,13 +168,13 @@
     const res = await submitScore(game, score);
     const st = $("#go-status", bg);
     if (!res.remote) st.innerHTML = res.ok ? `Saved on this device${res.newBest ? " — <span class='amber'>NEW PERSONAL BEST</span>" : ` (best: ${Math.max(res.prev, score)})`}. <span class="dim">Class board not connected yet.</span>` : "Could not save score.";
-    else st.innerHTML = res.ok ? `Uploaded as <b class="hi">${esc(player().name)}</b> [${esc(player().section)}]${res.newBest ? " — <span class='amber'>NEW PERSONAL BEST</span>" : ""}` : "<span class='bad'>Upload failed — check your connection.</span>";
+    else st.innerHTML = res.ok ? `Uploaded as <b class="hi">${esc(player().name)}</b>${esc(tagOf(player()))}${res.newBest ? " — <span class='amber'>NEW PERSONAL BEST</span>" : ""}` : "<span class='bad'>Upload failed — check your connection.</span>";
   }
 
   // ---------- chrome ----------
   function paintWho() {
     const w = $("#cy-who"); if (!w) return;
-    const p = player(); w.textContent = p ? `▣ ${p.name} [${p.section}]` : "▣ LOG IN";
+    const p = player(); w.textContent = p ? `▣ ${p.name}${tagOf(p)}` : "▣ LOG IN";
   }
   function mountChrome(o) {
     o = o || {};
@@ -213,5 +215,5 @@
     })();
   }
 
-  window.CY = { CFG, LS, GAMES, RANKS, rankFor, esc, norm, shuffle, sample, lev, close, $, $$, el, beep, player, ensurePlayer, loginModal, submitScore, fetchBoard, gameOver, mountChrome, typeLines, localBest };
+  window.CY = { ONE, CFG, LS, GAMES, RANKS, rankFor, esc, norm, shuffle, sample, lev, close, $, $$, el, beep, player, ensurePlayer, loginModal, submitScore, fetchBoard, gameOver, mountChrome, typeLines, localBest };
 })();

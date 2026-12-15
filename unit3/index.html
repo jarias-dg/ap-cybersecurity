@@ -88,7 +88,7 @@
   function paintOp(){
     const p = CY.player();
     CY.$("#op").innerHTML = p
-      ? `<p class="mt0">Logged in as <b class="hi">${CY.esc(p.name)}</b> <span class="pill">${CY.esc(p.section)}</span></p><button class="btn sm" id="chg">SWITCH USER</button>`
+      ? `<p class="mt0">Logged in as <b class="hi">${CY.esc(p.name)}</b>${CY.ONE ? "" : ` <span class="pill">${CY.esc(p.section)}</span>`}</p><button class="btn sm" id="chg">SWITCH USER</button>`
       : `<p class="mt0 amber">No operator logged in. Log in so your scores reach the Hall of Fame.</p><button class="btn primary" id="chg">LOG IN</button>`;
     CY.$("#chg").onclick = () => CY.loginModal(true).then(paintOp);
   }
