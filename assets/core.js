@@ -3,7 +3,8 @@
    ===================================================================== */
 (function () {
   // Site version: bump on every update (shown in the top bar, the menu and C:\CYBER).
-  const VERSION = "2.0";
+  // ALSO change "?v=..." on every <script>/<link> tag in the HTML pages so browsers fetch the new files.
+  const VERSION = "2.1";
   const CFG = window.CYBER_CONFIG || { SCORE_URL: "", SECTIONS: ["Section A"] };
   const LS = {
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },

@@ -145,11 +145,12 @@ header.chrome{position:sticky;top:0;z-index:50}
 .btn.sm{font-size:18px;padding:1px 8px}
 
 /* ---------- inputs ---------- */
-input[type=text],input[type=search],select,textarea{
+input:not([type]),input[type=text],input[type=search],select,textarea{
   font-family:var(--mono);font-size:16px;
   background:#000;color:var(--g-hi);border:1px solid var(--g-dim);
   padding:7px 10px;text-shadow:var(--glow);caret-color:var(--g);
 }
+input::placeholder,textarea::placeholder{color:var(--g-dim);opacity:1;text-shadow:none}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 1px var(--g)}
 textarea{width:100%;min-height:120px;resize:vertical;line-height:1.5}
 select option{background:#000;color:var(--g)}
