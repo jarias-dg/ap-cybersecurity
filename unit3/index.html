@@ -30,8 +30,8 @@
 ██║   ██║██║╚██╗██║██║   ██║       ████╔╝██║ ╚═══██╗
 ╚██████╔╝██║ ╚████║██║   ██║       ╚██████╔╝██████╔╝
  ╚═════╝ ╚═╝  ╚═══╝╚═╝   ╚═╝        ╚═════╝ ╚═════╝</pre>
-  <div class="sub">SECURING NETWORKS</div>
-  <p class="dim">AP Cybersecurity study terminal · Topics 3.1 – 3.5 · Use <kbd>↑</kbd><kbd>↓</kbd> + <kbd>ENTER</kbd>, or click.</p>
+  <div class="sub">SECURING NETWORKS <span class="amber" id="ver" style="letter-spacing:.1em"></span></div>
+  <p class="dim">AP Cybersecurity study terminal · Topics 3.1 – 3.5 · Use the arrow keys <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> + <kbd>ENTER</kbd>, or click. <kbd>F1</kbd> = keys.</p>
 
   <div class="grid g2" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
     <div class="win"><div class="title">C:\CYBER\UNIT3\*.*</div>
@@ -82,9 +82,10 @@
   const boot = CY.$("#boot"), main = CY.$("#main");
   function show(){
     boot.remove(); main.classList.remove("hidden");
-    CY.mountChrome({ title: "MAIN MENU", noEsc: true, keys: [["↑↓","Select"],["ENTER","Run"],["F2","Notes"],["F9","Hall of Fame"]] });
-    paintOp(); paintBests(); keys();
+    CY.mountChrome({ title: "MAIN MENU", noEsc: true });
+    paintVer(); paintOp(); paintBests(); keys();
   }
+  function paintVer(){ CY.$("#ver").textContent = "v" + CY.VERSION; }
   function paintOp(){
     const p = CY.player();
     CY.$("#op").innerHTML = p
@@ -100,16 +101,8 @@
     }).join("");
   }
   function keys(){
-    const items = CY.$$("#menu a"); let i = 0; items[0].classList.add("sel");
-    document.addEventListener("keydown", e => {
-      if (document.querySelector(".modal-bg") || e.target.matches("input,select,textarea")) return;
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault(); items[i].classList.remove("sel");
-        i = (i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length;
-        items[i].classList.add("sel"); items[i].scrollIntoView({block:"nearest"}); CY.beep("key");
-      } else if (e.key === "Enter") { location.href = items[i].href; }
-    });
-    items.forEach((a, k) => a.addEventListener("mouseenter", () => { items[i].classList.remove("sel"); i = k; a.classList.add("sel"); }));
+    const first = CY.$("#menu a"); first.classList.add("kb-focus"); first.focus({preventScroll:true});
+    first.addEventListener("blur", () => first.classList.remove("kb-focus"), { once: true });
   }
   if (seen) return show();
   sessionStorage.setItem("cy_booted", "1");

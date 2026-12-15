@@ -38,7 +38,7 @@
   <div class="center noprint"><button class="btn" id="copy">COPY MY ANSWERS</button><button class="btn ghost" onclick="window.print()">PRINT</button><p id="copied" class="dim small"></p></div>
 </main>
 <script>
-CY.mountChrome({ title: "CASE_FILES" });
+CY.mountChrome({ title: "CASE_FILES", extraKeys: [["SPACE","Tick rubric"],["TAB","Leave text box"]] });
 const CASES = [
 { id:"c1", name:"CASE 01 · RIVERSIDE CLINIC", time:"~20 min",
   intro:"You are the network security analyst for Riverside Clinic, a small medical clinic. The following sources describe the clinic's network.",

@@ -27,10 +27,10 @@
 <main class="wrap" style="padding-bottom:40px">
   <div class="side"><h1 style="margin:0">NIGHTSHIFT</h1><span class="hud" style="margin:0"><span><span class="lbl">INCIDENT </span><span id="st">0</span>/6</span><span><span class="lbl">SCORE </span><span id="sc">0</span></span></span><span class="dim small">type <code>help</code> · <code>hint</code> costs 40 · wrong diagnoses cost 25</span></div>
   <div id="term" tabindex="0"></div>
-  <div class="inline"><span id="ps">NOC-01 C:\&gt;</span><input id="cmd" autocomplete="off" spellcheck="false" aria-label="command"></div>
+  <div class="inline" data-nokbd><span id="ps">NOC-01 C:\&gt;</span><input id="cmd" autocomplete="off" spellcheck="false" aria-label="command"></div>
 </main>
 <script>
-CY.mountChrome({ title: "NIGHTSHIFT", noEsc: true, keys: [["help","commands"],["hint","−40"],["↑","history"],["menu","exit"]] });
+CY.mountChrome({ title: "NIGHTSHIFT", noEsc: true, keys: [["help","commands"],["hint","−40"],["↑↓","command history"],["TAB","leave terminal"],["menu","exit"],["F1","Keys"]] });
 const T = CY.$("#term"), IN = CY.$("#cmd");
 function out(s, cls){ const d = CY.el("div", cls ? { class: cls } : null); d.textContent = s; T.appendChild(d); T.scrollTop = T.scrollHeight; }
 function outSlow(lines, cls, cb){ let k = 0; (function n(){ if (k >= lines.length) return cb && cb(); out(lines[k++], cls); setTimeout(n, 60); })(); }
@@ -124,12 +124,12 @@ const STAGES = [
    hints: ["The rule has 8 words: acl add permit in tcp <source> <destination> <port>","Novel attacks + consistent traffic + no budget for hybrid → the method that compares against a baseline."], pts: 200 }
 ];
 
-let busy = true, si = 0, step = 0, score = 0, pool = 0, hintIdx = 0, hist = [], hp = 0, over = false;
+let pendingCmd = null, busy = true, si = 0, step = 0, score = 0, pool = 0, hintIdx = 0, hist = [], hp = 0, over = false;
 function startStage(){
   const S = STAGES[si]; step = 0; pool = S.pts; hintIdx = 0;
   CY.$("#st").textContent = si + 1;
   out(""); out("═".repeat(58), "sys"); out(`INCIDENT ${si+1}/6 · ${S.title}`, "big"); out("═".repeat(58), "sys");
-  busy = true; outSlow(S.alert, "alert", () => { out(`Available tools: ${S.help.join(" · ")}  (+ help, hint, diagnose <attack>)`, "sys"); busy = false; });
+  busy = true; outSlow(S.alert, "alert", () => { out(`Available tools: ${S.help.join(" · ")}  (+ help, hint, diagnose <attack>)`, "sys"); busy = false; if (pendingCmd) { const c = pendingCmd; pendingCmd = null; run(c); } });
 }
 function finishStage(){
   const pts = Math.max(40, pool); score += pts; CY.$("#sc").textContent = score; CY.beep("win");
@@ -164,7 +164,7 @@ function run(raw){
   CY.beep("bad"); out(`Bad command or file name: '${c.split(" ")[0]}'. Type help.`, "err");
 }
 IN.addEventListener("keydown", e => {
-  if (e.key === "Enter") { if (busy) return; run(IN.value); IN.value = ""; }
+  if (e.key === "Enter") { if (busy) { pendingCmd = IN.value; IN.value = ""; return; } run(IN.value); IN.value = ""; }
   if (e.key === "ArrowUp") { e.preventDefault(); if (hp > 0) IN.value = hist[--hp]; }
   if (e.key === "ArrowDown") { e.preventDefault(); if (hp < hist.length - 1) IN.value = hist[++hp]; else { hp = hist.length; IN.value = ""; } }
 });

@@ -48,7 +48,7 @@
   </div>
 </main>
 <script>
-CY.mountChrome({ title: "THREAT_HUNT" });
+CY.mountChrome({ title: "THREAT_HUNT", extraKeys: [["ENTER on a log line","Flag it"]] });
 const ATTACKS = ["ARP poisoning","MAC flooding","DNS poisoning","Smurf attack","Evil twin","Wireless jamming","Unauthorized network scan","Rogue access point","Connection to known malicious IP / mismatched port","No attack — normal activity"];
 const CASES = [
  { ctx:"Users on VLAN 10 report that web pages load slowly and HTTPS certificate warnings pop up. The default gateway is 10.10.0.1.",

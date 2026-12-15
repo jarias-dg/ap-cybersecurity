@@ -67,7 +67,31 @@ const DEFS = [
  ["Signature-based detection","Compares traffic to a database of known {IoCs|signatures}. It is fast with high traffic {volume} and has almost no false {positives}, but it cannot detect {new|novel} attacks."],
  ["Anomaly-based detection","Compares traffic to a {baseline} recorded on uncompromised systems; it works best when traffic is {consistent|predictable} and is preferred when {novel|new} attacks are likely."],
  ["Hybrid detection","Combines signature and anomaly detection; best for {sensitive|critical} networks but the most {expensive} and generates more {alerts}."],
- ["Network-based IoCs","Connections to known {malicious} IPs, unauthorized network {scans}, unusual spikes or slowdowns in {traffic}, and mismatched {port}-application traffic."]
+ ["Network-based IoCs","Connections to known {malicious} IPs, unauthorized network {scans}, unusual spikes or slowdowns in {traffic}, and mismatched {port}-application traffic."],
+ ["Default gateway","The {router} that acts as the network's {exit} point for traffic headed {outside} the local network."],
+ ["MAC address table","A table on a {switch} that maps each device's MAC address to the {port} it is connected to. When it is full, the switch fails {open}."],
+ ["DNS","The Domain Name System translates domain {names} into {IP} addresses."],
+ ["Rogue access point","An {unauthorized} wireless access point plugged into an open network {port}, giving wireless access that bypasses the {firewall}."],
+ ["Beacon frame","A signal a wireless access point {broadcasts} to announce the network's {SSID} and encryption protocol, which can leak beyond the {building}."],
+ ["Telnet","An old remote-management service that sends {passwords} in {plain} text, so router policies require {disabling} it."],
+ ["Weak wireless protocols","WEP, WPS and the original WPA have known {vulnerabilities}; {WPA3} is currently the strongest wireless encryption."],
+ ["Transmit power","Reducing a WAP's transmit {power} and controlling the broadcast {direction} keeps the signal inside the {physical} space."],
+ ["EAP","Requires each {user} to authenticate through an approved authentication {server} before joining the wireless network."],
+ ["Split tunneling","Sends some traffic through the VPN and some {directly} to the internet, bypassing the organization's security {controls}. Full tunneling sends {every|all} packet through the tunnel."],
+ ["Subnetting","Creates separate subnets based on {IP} addressing. If one device is compromised, the subnet can {contain} the breach and reduce the number of {exposed} devices."],
+ ["Rule shadowing","When a {broader|broad} rule placed {higher|above} in the list hides a more {specific} rule below it, so the lower rule never fires."],
+ ["CIDR notation","In 192.168.1.0/{24}, the first {three|3} numbers are locked, so the range runs from 192.168.1.0 to 192.168.1.{255}."],
+ ["Implicit deny","A built-in deny-{all} at the {end} of every ACL that {blocks} any packet not matched by a rule."],
+ ["Lateral movement","After compromising one {device}, an adversary spreads to {other} systems on the {LAN|network}."],
+ ["Vulnerability scanner","An {automated} tool that checks networks for known vulnerabilities and reports their {severity} and {mitigation} recommendations."],
+ ["High risk","A {high} risk lets an adversary {easily} have a significant impact, for example by capturing traffic, spoofing a device or launching a {DoS} attack."],
+ ["Low risk","A {low} risk is {difficult} to exploit and would likely have {minimal} negative impact, like an AP broadcasting a beacon frame."],
+ ["Moderate risk","A {moderate} risk might let adversaries gain {information} about systems on the network, like a firewall that doesn't block external {ICMP} traffic."],
+ ["Baseline","A record of {normal} network activity. It must be recorded on {uncompromised} systems for {anomaly}-based detection to work."],
+ ["Alert fatigue","When responders get used to {false} positives and take alerts less {seriously}, assuming they are false before {investigating}."],
+ ["False negative","Occurs when an adversary {bypasses} a detection system. {Signature}-based systems are the easiest to bypass."],
+ ["ICMP and ping","ICMP sends short {diagnostic} messages. A {ping} checks whether a device is {reachable} and prompts an echo reply."],
+ ["Packet capture","Records individual {packets} as they cross a network, with source and destination {IP} addresses, {ports}, protocols and payload."]
 ];
 const DECOYS = ["router","stateless","Telnet","WEP","subnet","hop","outbound","CIDR","payload","latency","cookie","SQL","proxy","bandwidth","hash","kernel","phishing","WPS"];
 

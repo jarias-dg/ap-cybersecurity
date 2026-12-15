@@ -181,7 +181,266 @@ const BANK = [
    [3,"WEP","wep","wiredequivalentprivacy"],
    [4,"WPS","wps","wifiprotectedsetup"],
    [4,"AES","aes","advancedencryptionstandard"],
-   [5,"EAP","eap","extensibleauthenticationprotocol","8021x"] ] }
+   [5,"EAP","eap","extensibleauthenticationprotocol","8021x"] ] },
+ { q: "Name a PORT NUMBER you could see in an ACL rule (bonus brain points: know its service).", a: [
+   [1,"80 · HTTP","80","port80","http"],
+   [1,"443 · HTTPS","443","port443","https"],
+   [2,"22 · SSH","22","port22","ssh"],
+   [2,"53 · DNS","53","port53","dns"],
+   [3,"21 · FTP","21","port21","ftp","20"],
+   [3,"25 · SMTP","25","port25","smtp"],
+   [4,"23 · Telnet","23","port23","telnet"],
+   [4,"3389 · RDP","3389","port3389","rdp","remotedesktop"],
+   [5,"445 · SMB","445","port445","smb"],
+   [5,"3306 · MySQL","3306","port3306","mysql"],
+   [5,"1433 · MS-SQL","1433","port1433","mssql","sqlserver"] ] },
+ { q: "Name something a STATELESS firewall reads in a packet HEADER.", a: [
+   [1,"IP address","ip","ipaddress"],
+   [2,"Source or destination IP","sourceip","destinationip","sourceaddress","destinationaddress","source","destination"],
+   [2,"Port number","port","portnumber","destinationport"],
+   [3,"Protocol (TCP / UDP / ICMP)","protocol","tcp","udp","icmp"],
+   [4,"Source port","sourceport"],
+   [5,"TTL / hop limit","ttl","timetolive","hoplimit"] ] },
+ { q: "Name a SOURCE that a SIEM collects logs from.", a: [
+   [1,"Firewalls","firewall","firewalls"],
+   [2,"IDS / IPS / NIDS / NIPS","ids","ips","nids","nips","intrusiondetection","intrusionprevention"],
+   [2,"Routers and switches","router","routers","switch","switches"],
+   [3,"Servers","server","servers"],
+   [3,"User computers / endpoints","computers","usercomputers","endpoints","workstations","laptops","devices","devicelogs"],
+   [4,"Applications","application","applications","applicationlogs","apps"],
+   [5,"Authentication servers","authenticationserver","authserver","authenticationlogs","loginlogs","radius"] ] },
+ { q: "Name something a NIPS can DO to stop an attack.", a: [
+   [1,"Block the attacker's IP","blockip","blocktheip","blockipaddress","block"],
+   [2,"Drop malicious packets","droppackets","drop","dropthepackets"],
+   [3,"Close ports","closeports","closeport","closetheport"],
+   [4,"Block a MAC address","blockmac","blockmacaddress"],
+   [5,"Reject specific protocols","rejectprotocol","rejectprotocols","blockprotocol","blockprotocols"] ] },
+ { q: "Name a place in a network where a FIREWALL belongs.", a: [
+   [1,"Where the network meets the internet","internet","edge","boundary","perimeter","networkedge","betweeninternetandlan"],
+   [2,"Between network segments","betweensegments","segments","everysegment","eachsegment","betweenvlans","betweensubnets"],
+   [3,"In front of the DMZ","dmz","infrontofdmz","beforethedmz","screenedsubnet"],
+   [4,"Between the DMZ and the internal LAN","betweendmzandlan","betweendmzandinternal","dmzandlan","behinddmz","betweenthedmzandthelan","betweenthedmzandtheinternalnetwork","dmzlan"],
+   [5,"On every ingress/egress point (e.g. a branch office link)","ingress","egress","branchoffice","branch","everyentrypoint","ingressegress"] ] },
+ { q: "Name something that belongs in a SCREENED SUBNET (DMZ).", a: [
+   [1,"Web server / public website","webserver","website","web","publicwebsite"],
+   [2,"Email server","email","mailserver","emailserver","mail"],
+   [3,"Public DNS server","dns","dnsserver","publicdns"],
+   [4,"FTP server","ftp","ftpserver"],
+   [4,"Public web application (booking, payments)","webapp","webapplication","bookingapp","paymentserver","publicapp"],
+   [5,"Reverse proxy / load balancer","reverseproxy","proxy","loadbalancer"] ] },
+ { q: "Name a wireless setting or protocol that is INSECURE and should be avoided.", a: [
+   [1,"Open network / no password","open","opennetwork","nopassword","noencryption"],
+   [1,"Default password","defaultpassword","defaultcredentials"],
+   [2,"WEP","wep"],
+   [3,"WPS enabled","wps","wpsenabled"],
+   [4,"Original WPA","wpa","wpa1","originalwpa"],
+   [4,"Beacon broadcasting on","beacon","beaconframes","broadcastssid","ssidbroadcast"],
+   [5,"Transmit power too high (signal leaks outside)","maxpower","fullpower","hightransmitpower","transmitpower","signalleak","toomuchpower"] ] },
+ { q: "Name a way to DETECT ARP poisoning or MAC flooding.", a: [
+   [1,"Monitor network traffic","monitortraffic","monitoring","monitor","watchtraffic"],
+   [2,"Use an IDS","ids","nids","intrusiondetection"],
+   [3,"Check the gateway's ARP table","arptable","checkarptable","checkthearptable"],
+   [3,"Check the switch's MAC address table","mactable","macaddresstable","checkmactable","camtable"],
+   [4,"Duplicate MAC address in ARP packets","duplicatemac","duplicatemacaddress","samemac"],
+   [5,"Surge of frames with new MAC addresses","surge","surgeofframes","manymacaddresses","floodofframes","unexpectedsurge"] ] },
+ { q: "Name an IMPACT of a HIGH FALSE-POSITIVE rate.", a: [
+   [1,"Too many alerts","toomanyalerts","morealerts","alerts","lotsofalerts"],
+   [2,"Wasted time and resources","wastedtime","waste","wastedresources","time","timewasted"],
+   [3,"Higher cost","cost","expensive","highercost","money"],
+   [4,"Real alerts get ignored","ignored","realalertsignored","ignorealerts","missedalerts"],
+   [5,"Alert fatigue","alertfatigue","fatigue"] ] },
+ { q: "Name a CONSEQUENCE of a FALSE NEGATIVE.", a: [
+   [1,"An attack is missed","attackmissed","missedattack","undetected","notdetected","missed"],
+   [2,"Data loss or theft","dataloss","datatheft","stolendata","loss","databreach","breach"],
+   [3,"Harm or damage to systems","harm","damage"],
+   [3,"Disruption of service","disruption","downtime","outage"],
+   [4,"Destruction of data or systems","destruction","destroyed"],
+   [5,"The adversary bypasses detection and stays hidden","bypass","bypassdetection","persistence","staysundetected","evade","evasion"] ] },
+ { q: "Name a PROTOCOL that shows up in Unit 3.", a: [
+   [1,"TCP / IP","tcp","ip","tcpip"],
+   [1,"HTTP / HTTPS","http","https"],
+   [2,"UDP","udp"],
+   [2,"DNS","dns","domainnamesystem"],
+   [3,"ICMP","icmp","ping"],
+   [3,"SSH","ssh"],
+   [4,"ARP","arp","addressresolutionprotocol"],
+   [4,"Telnet","telnet"],
+   [5,"EAP","eap","extensibleauthenticationprotocol"] ] },
+ { q: "Name something an attacker can SPOOF or fake on a network.", a: [
+   [1,"IP address","ip","ipaddress"],
+   [2,"A website / login page","website","loginpage","fakewebsite","fakelogin"],
+   [3,"MAC address","mac","macaddress","hardwareaddress"],
+   [4,"SSID (network name)","ssid","networkname","wifiname"],
+   [4,"DNS record","dnsrecord","dns","dnsentry"],
+   [5,"The victim's address in a smurf attack","victimaddress","victimsaddress","victimip","victimsip"],
+   [5,"BSSID","bssid"] ] },
+ { q: "Name a PART of a firewall ACL rule.", a: [
+   [1,"Action (permit / deny)","action","permit","deny","allow"],
+   [2,"Source","source","sourceip"],
+   [2,"Destination","destination","destinationip"],
+   [3,"Port","port"],
+   [3,"Protocol","protocol"],
+   [4,"Direction (inbound / outbound)","direction","inbound","outbound"],
+   [5,"Rule order / number","order","ruleorder","rulenumber","number","position"] ] },
+ { q: "Name a TERM from AI-based threat detection.", a: [
+   [1,"False positive","falsepositive","falsepositives"],
+   [2,"False negative","falsenegative","falsenegatives"],
+   [2,"Alert","alert","alerts"],
+   [3,"Threshold","threshold"],
+   [4,"Confidence score / probability","confidencescore","confidence","probability","percentage","likelihood"],
+   [4,"Alert fatigue","alertfatigue"],
+   [5,"Classification (malicious vs normal)","classification","classify","classifier","model","algorithm"] ] },
+ { q: "Name a LAYER of defense in depth.", a: [
+   [1,"Network","network"],
+   [2,"Physical","physical"],
+   [2,"Device","device","host"],
+   [3,"Application","application","app"],
+   [3,"Data","data"],
+   [4,"Human","human","people","user"],
+   [5,"Name ALL six","humanphysicalnetworkdeviceapplicationdata","allsix","allsixlayers"] ] },
+ { q: "Name a MANAGERIAL control (policy) that protects a network.", a: [
+   [1,"Password policy","passwordpolicy","passwords"],
+   [2,"Acceptable use policy","acceptableuse","acceptableusepolicy","aup"],
+   [2,"VPN policy","vpnpolicy","vpn"],
+   [3,"Wireless policy","wirelesspolicy","wifipolicy"],
+   [3,"Router security policy","routerpolicy","routersecuritypolicy"],
+   [3,"Switch security policy","switchpolicy","switchsecuritypolicy"],
+   [4,"Incident response plan","incidentresponse","incidentresponseplan","irp"],
+   [5,"Access reviews","accessreview","accessreviews"] ] },
+ { q: "Name a BENEFIT of network segmentation.", a: [
+   [1,"Better security / isolation","security","isolation","isolate","isolatestraffic","separation"],
+   [2,"Contains a breach","contain","containbreach","containsbreach","containment","limitspread","limitsthespread"],
+   [3,"Fewer exposed devices","fewerdevices","fewerexposed","fewerexposeddevices","smallerattacksurface"],
+   [4,"Stops lateral movement","lateralmovement","stopslateralmovement","preventslateralmovement"],
+   [5,"Different policies per segment (high/low security zones)","differentpolicies","securityzones","zones","differentsecuritypolicies","highandlowsecurityzones"] ] },
+ { q: "Name a way to find or stop a WIRELESS JAMMER.", a: [
+   [1,"Search the area physically","search","physicalsearch","lookaround","findit"],
+   [2,"Notice no wireless device can connect in one area","noconnection","nowifi","devicescantconnect","nooneconnects"],
+   [3,"Compare with wired devices (they still work)","wired","comparewired","wiredworks"],
+   [4,"Spectrum scan for EM noise","spectrum","spectrumanalyzer","spectrumscan","noise","emnoise","noisefloor","scanfornoise"],
+   [5,"Signal triangulation","triangulation","signaltriangulation","triangulate"] ] },
+ { q: "Name something a stateful firewall can do that a stateless one CAN'T.", a: [
+   [1,"Remember connections","remember","memory","rememberconnections"],
+   [2,"Track connection state","state","trackstate","connectionstate","trackconnections"],
+   [3,"Keep a state table","statetable"],
+   [4,"Drop packets that aren't part of an established connection","established","unsolicited","dropunsolicited","notestablished","establishedconnection"],
+   [5,"Dynamic packet filtering","dynamicpacketfiltering","dynamic"] ] },
+ { q: "Name something ONLY a next-generation firewall can do (not stateful/stateless).", a: [
+   [1,"Inspect contents","inspect","inspectcontents","contents"],
+   [2,"Inspect the payload","payload","inspectpayload","payloadinspection"],
+   [3,"Deep packet inspection","dpi","deeppacketinspection"],
+   [4,"Filter by application","application","applicationfiltering","filterbyapplication","appfiltering","applicationidentity","applicationlevelfiltering"],
+   [5,"Intrusion prevention built in","intrusionprevention","ips","builtinips"] ] },
+ { q: "Name a SIGN of an EVIL TWIN in a wireless scan.", a: [
+   [1,"Two networks with the same name","samename","duplicatessid","samessid","twonetworks","duplicatenetwork"],
+   [2,"Users get a strange login page","loginpage","strangeloginpage","fakeloginpage","captiveportal"],
+   [3,"BSSID / AP not in the inventory","notininventory","unknownbssid","unregistered","differentbssid","bssid","inventory"],
+   [4,"Open security on a network that should be encrypted","open","opensecurity","noencryption","unencrypted"],
+   [5,"Much stronger signal than the real AP","strongersignal","signalstrength","strongsignal","higherdbm"] ] },
+ { q: "Name a SIGN of a SMURF attack in a log.", a: [
+   [1,"Lots of ping / ICMP traffic","ping","pings","icmp","lotsoficmp","icmpflood","pingflood"],
+   [2,"Network suddenly very slow","slow","slownetwork","slowdown","networkslow"],
+   [3,"Echo requests sent to the BROADCAST address","broadcast","broadcastaddress","tobroadcast","icmptobroadcast"],
+   [4,"Destination ends in .255","255","x255","dot255","ends255"],
+   [4,"Many hosts sending echo replies to one IP","echoreplies","manyreplies","replies","echoreply"],
+   [5,"Spoofed source = the victim's address","spoofedsource","spoofed","victimaddress","victimsaddress","spoofedvictim"] ] },
+ { q: "Name a SIGN of a DNS POISONING attack.", a: [
+   [1,"Users land on a fake website","fakewebsite","fakesite","lookalikesite","wrongwebsite"],
+   [2,"Domain resolves to the wrong IP address","wrongip","wrongipaddress","differentip","differentipaddress"],
+   [3,"Certificate warning / mismatch","certificate","certificatewarning","tls","certificatemismatch","sslwarning"],
+   [4,"A DNS record was changed","dnsrecord","changedrecord","recordchanged","fakerecord","dnsrecordchanged"],
+   [5,"Sudden unexplained drop in the site's traffic","trafficdrop","dropintraffic","fewervisitors","lesstraffic","suddendrop"] ] },
+ { q: "Name something a VULNERABILITY SCANNER report includes.", a: [
+   [1,"The vulnerabilities found","vulnerabilities","vulnerability","weaknesses","findings"],
+   [2,"Which devices / hosts are affected","devices","hosts","affecteddevices","affectedhosts","systems"],
+   [3,"Severity of each finding","severity","severitylevel","rating","criticality"],
+   [4,"Mitigation recommendations","mitigation","mitigations","recommendations","fixes","recommendedfixes"],
+   [5,"Open ports / services found","openports","openservices","services","ports"] ] },
+ { q: "Name something that LOWERS the LIKELIHOOD of an exploit.", a: [
+   [1,"A firewall","firewall"],
+   [2,"Strong encryption","encryption","strongencryption","wpa3"],
+   [2,"Authentication / MFA","authentication","mfa","multifactor","eap"],
+   [3,"It needs advanced technical skill","advancedskill","skill","technicalskill","expertise","advancedknowledge"],
+   [4,"It needs sustained effort / lots of time","sustainedeffort","effort","time","lotsofeffort"],
+   [4,"It needs physical access","physicalaccess","physical","beonsite"],
+   [5,"Segmentation (attacker can't reach the target)","segmentation","segmented","vlan","isolation"] ] },
+ { q: "Name a WIRELESS attack.", a: [
+   [1,"Eavesdropping / sniffing Wi-Fi","eavesdropping","sniffing","packetsniffing"],
+   [2,"Rogue access point","rogueaccesspoint","rogueap","rogue"],
+   [3,"Evil twin","eviltwin"],
+   [3,"Jamming","jamming","wirelessjamming","jam"],
+   [4,"Cracking weak encryption (e.g. WEP)","crack","cracking","crackencryption","wepcracking","encryptioncracking","cryptographicattack"],
+   [5,"WPS PIN attack","wps","wpspin","wpsattack","pinattack"] ] },
+ { q: "Name a reason MAC FILTERING isn't enough on its own.", a: [
+   [1,"It can be bypassed","bypass","bypassed","canbebypassed"],
+   [2,"MAC addresses can be faked","faked","fake","copy","copied"],
+   [3,"MAC spoofing","spoofing","macspoofing","spoof","spoofed"],
+   [4,"It doesn't encrypt traffic","noencryption","doesntencrypt","encryption","notencrypted"],
+   [4,"Allowed MACs can be sniffed from the air","sniff","sniffed","sniffing","eavesdrop"],
+   [5,"It checks devices, not USERS","users","notusers","deviceonly","doesntauthenticateusers","noauthentication"] ] },
+ { q: "Name a DEVICE that connects or forwards traffic on a network.", a: [
+   [1,"Router","router"],
+   [1,"Switch","switch"],
+   [2,"Wireless access point","accesspoint","wap","ap","wirelessaccesspoint"],
+   [2,"Firewall","firewall"],
+   [3,"Default gateway","defaultgateway","gateway"],
+   [4,"Hub","hub"],
+   [4,"VPN gateway / concentrator","vpngateway","vpnconcentrator","vpnserver"],
+   [5,"Load balancer / proxy","loadbalancer","proxy","reverseproxy"] ] },
+ { q: "Name an attack that hurts CONFIDENTIALITY.", a: [
+   [1,"Sniffing / eavesdropping","sniffing","eavesdropping","packetsniffing"],
+   [2,"Man-in-the-middle / on-path","maninthemiddle","mitm","onpath"],
+   [3,"ARP poisoning","arppoisoning","arpspoofing"],
+   [3,"Evil twin","eviltwin"],
+   [4,"MAC flooding","macflooding","macflood"],
+   [4,"DNS poisoning","dnspoisoning","dnsspoofing"],
+   [5,"Credential harvesting","credentialharvesting","harvesting","credentialtheft","phishing"] ] },
+ { q: "Name an attack that hurts INTEGRITY (data changed in transit).", a: [
+   [1,"Tampering / modifying data","tampering","modify","modifyingdata","alterdata","changingdata"],
+   [2,"Man-in-the-middle / on-path","maninthemiddle","mitm","onpath"],
+   [3,"ARP poisoning","arppoisoning","arpspoofing"],
+   [4,"DNS poisoning (fake records)","dnspoisoning","dnsspoofing"],
+   [4,"Evil twin","eviltwin"],
+   [5,"Spoofing a legitimate device","spoofing","spoofdevice","macspoofing","ipspoofing"] ] },
+ { q: "Name a reason to choose SIGNATURE-based detection.", a: [
+   [1,"It's fast","fast","speed","quick","faster"],
+   [2,"It's cheaper","cheap","cheaper","cost","lowcost","budget"],
+   [3,"Almost no false positives","fewfalsepositives","nofalsepositives","falsepositives","lowfalsepositives"],
+   [3,"Catches known attacks","known","knownattacks","knownthreats"],
+   [4,"High traffic volume","hightraffic","trafficvolume","volume","highvolume"],
+   [5,"Traffic is unpredictable (no reliable baseline)","unpredictable","inconsistent","inconsistenttraffic","nobaseline","unpredictabletraffic"] ] },
+ { q: "Name a reason to choose ANOMALY-based detection.", a: [
+   [1,"Catches new attacks","new","newattacks","newthreats"],
+   [2,"Doesn't need a signature list","nosignatures","nosignature","nodatabase"],
+   [3,"Traffic is consistent / predictable","consistent","predictable","consistenttraffic","predictabletraffic"],
+   [4,"Novel attacks are likely","novel","novelattacks","likelihoodofnovelattacks"],
+   [4,"Harder for attackers to bypass","harder","hardertobypass","fewerfalsenegatives","falsenegatives"],
+   [5,"Hybrid is too expensive","hybridtooexpensive","hybridexpensive","cantaffordhybrid","budgetforhybrid"] ] },
+ { q: "Name a TYPE of indicator of compromise (IoC).", a: [
+   [1,"Suspicious IP address","suspiciousip","maliciousip","badip","ip"],
+   [1,"Unusual login","unusuallogin","login","strangelogin"],
+   [2,"Network-based IoC","network","networkbased","networkioc"],
+   [3,"Host-based IoC","host","hostbased","hostioc"],
+   [3,"File-based IoC","file","filebased","fileioc"],
+   [4,"Behavior-based IoC","behavior","behaviorbased","behaviour","behaviourbased","behavioral"],
+   [5,"Hash match to known malware","hash","hashmatch","filehash","malwarehash"] ] },
+ { q: "Name a FIELD you'd see in a firewall or network LOG entry.", a: [
+   [1,"Timestamp","timestamp","time","date"],
+   [1,"Source IP","sourceip","source","srcip","src"],
+   [2,"Destination IP","destinationip","destination","dstip","dst"],
+   [2,"Port","port","destinationport"],
+   [3,"Protocol","protocol","tcp","udp","icmp"],
+   [3,"Action (allow / deny)","action","allow","deny","permit","blocked"],
+   [4,"Rule number that fired","rule","rulenumber","rulethatfired"],
+   [4,"MAC address","mac","macaddress"],
+   [5,"Bytes / packet size","bytes","size","packetsize","length"] ] },
+ { q: "Name a step an ANALYST takes after a SIEM alert.", a: [
+   [1,"Investigate the alert","investigate","investigation","lookintoit","check"],
+   [2,"Check the logs","logs","checklogs","readlogs","reviewlogs"],
+   [3,"Decide true threat or false positive","truepositive","falsepositive","decide","triage","verify"],
+   [4,"Resolve it","resolve","fix","contain","mitigate"],
+   [4,"Escalate it","escalate","escalation"],
+   [5,"Follow the standard operating procedures","sop","sops","standardoperatingprocedures","procedures"] ] }
 ];
 const WHY = {1:"Surface level. Correct, but every scanner finds this.",2:"Getting warmer — a more specific answer.",3:"Solid technical depth.",4:"Deep knowledge. Most players never reach here.",5:"One in a krillion. You found the expert answer."};
 
@@ -192,14 +451,16 @@ legend("#legend");
 
 function match(input, item){
   const n = CY.norm(input); if (!n) return null;
-  let best = null, bestLen = 0;
-  item.a.forEach((ans, idx) => {
-    ans.slice(2).forEach(al => {
-      const hit = n === al || (al.length >= 3 && n.includes(al)) || CY.close(n, al);
+  // pass 1: exact or contained matches (longest alias wins); pass 2: typo-tolerant matches only if pass 1 found nothing
+  const scan = fuzzy => {
+    let best = null, bestLen = 0;
+    item.a.forEach(ans => ans.slice(2).forEach(al => {
+      const hit = fuzzy ? CY.close(n, al) : (n === al || (al.length >= 3 && n.includes(al)));
       if (hit && (al.length > bestLen || (al.length === bestLen && ans[0] > best[0]))) { best = ans; bestLen = al.length; }
-    });
-  });
-  return best;
+    }));
+    return best;
+  };
+  return scan(false) || scan(true);
 }
 
 let run = [], i = 0, score = 0, timer = null, left = 25, done = false;

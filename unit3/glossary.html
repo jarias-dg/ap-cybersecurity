@@ -35,7 +35,7 @@
   </section>
 
   <section id="cards" class="hidden">
-    <p class="dim">Click the card (or press <kbd>SPACE</kbd>) to flip. <kbd>→</kbd> next · <kbd>K</kbd> I knew it · <kbd>R</kbd> review again.</p>
+    <p class="dim">Click the card (or press <kbd>SPACE</kbd>) to flip. <kbd>K</kbd> I knew it · <kbd>R</kbd> review again.</p>
     <p class="filters tabs" id="fil2" style="border:0"></p>
     <div class="win"><div class="title" id="cardTitle">CARD</div>
       <div class="card" id="card"></div>
@@ -48,7 +48,7 @@
   </section>
 </main>
 <script>
-CY.mountChrome({ title: "DICT.EXE" });
+CY.mountChrome({ title: "DICT.EXE", extraKeys: [["SPACE","Flip card"],["K","Knew it"],["R","Review again"]] });
 const G = window.U3_GLOSSARY;
 const TOPICS = [["all","ALL"],["basics","BASICS"],["3.1","3.1"],["3.2","3.2"],["3.3","3.3"],["3.4","3.4"],["3.5","3.5"]];
 let topic = "all";
@@ -89,7 +89,7 @@ filtBtns("#fil2", buildDeck);
 document.addEventListener("keydown", e => {
   if (CY.$("#cards").classList.contains("hidden") || e.target.matches("input")) return;
   if (e.key === " ") { e.preventDefault(); flip(); }
-  if (e.key === "k" || e.key === "K" || e.key === "ArrowRight") knew();
+  if (e.key === "k" || e.key === "K") knew();
   if (e.key === "r" || e.key === "R") again();
 });
 // ---- tabs

@@ -47,7 +47,7 @@
   </div>
 </main>
 <script>
-CY.mountChrome({ title: "PASSWD.EXE" });
+CY.mountChrome({ title: "PASSWD.EXE", keys: [["A–Z","Type guess"],["ENTER","Submit guess"],["⌫","Delete"],["↑↓←→","Move"],["ESC","Menu"],["F1","Keys"],["F2","Notes"],["F9","Hall of Fame"]] });
 const WORDS = [
  ["SMURF","3.1 · DoS using ICMP and the broadcast address","DoS attack: ICMP echo requests sent to the broadcast address with the victim's spoofed address, so every host replies to the victim."],
  ["SPOOF","3.1 · faking an identity","To fake an identity, e.g. MAC spoofing — pretending to have another device's hardware address."],
@@ -74,7 +74,37 @@ const WORDS = [
  ["BASELINE","3.5 · normal activity record",""],
  ["SIGNATURE","3.5",""],
  ["DENY","3.4 · the last word in every ACL","Implicit deny: anything not matched by a rule is blocked."],
- ["PERMIT","3.4 · ACL action","The ACL action that allows matching traffic through."]
+ ["PERMIT","3.4 · ACL action","The ACL action that allows matching traffic through."],
+ ["ROUTER","basics · forwards traffic between networks","Sends data between networks; router policies ban local accounts, disable Telnet and require a firewall."],
+ ["GATEWAY","3.1 · the network's exit point","The default gateway is the router traffic uses to leave the LAN — ARP poisoners impersonate it."],
+ ["HYBRID","3.5 · most expensive detection method","Signature + anomaly detection combined: broadest coverage, highest cost, more alerts."],
+ ["ANOMALY","3.5 · deviation from the baseline","Anomaly-based detection alerts when traffic falls outside the recorded baseline; good for novel attacks."],
+ ["NOISE","3.5 · what a jammer emits","Electromagnetic noise floods the wireless band in a jamming attack; a spectrum scan shows it."],
+ ["PAYLOAD","3.4 · contents a NGFW inspects","The data inside a packet. Deep packet inspection looks at it; stateless firewalls never do."],
+ ["LATERAL","3.1 · movement from device to device","Lateral movement: spreading from one compromised device to others. Segmentation limits it."],
+ ["SEGMENT","3.3 · section of a network","A separate part of a network grouped by users, data or purpose, ideally with its own firewall."],
+ ["IMPACT","3.1 · half of the risk formula","How much harm an exploit would cause. Risk = likelihood × impact."],
+ ["RISK","3.1 · likelihood × impact","The combination of likelihood and impact, rated low, moderate or high."],
+ ["FRAME","basics · unit of data on a LAN","An Ethernet frame. MAC flooding sends thousands of them with fake MAC addresses."],
+ ["SSID","3.2 · a Wi-Fi network's name","Service Set Identifier — broadcast in beacon frames; an evil twin copies it."],
+ ["BSSID","3.5 · the access point's hardware address","Identifies one specific access point. Same SSID + unknown BSSID = possible evil twin."],
+ ["CIDR","3.4 · slash notation like /24","Writes an IP range with a slash: 10.0.1.0/24 locks the first three numbers."],
+ ["TWIN","3.1 · evil ____","An evil twin is a rogue access point broadcasting a legitimate network's SSID."],
+ ["PING","3.1 · ICMP echo request","Checks if a device is reachable. Smurf attacks send floods of pings to the broadcast address."],
+ ["LOGS","3.5 · records of events","Records from firewalls, IDS/IPS, devices and apps; a SIEM collects and correlates them."],
+ ["NOVEL","3.5 · brand-new attacks","Novel attacks have no signature yet, so only anomaly-based (or hybrid) detection can catch them."],
+ ["THREAT","3.5 · potential danger","Something that could exploit a vulnerability. AI models score how likely traffic is a threat."],
+ ["SPLIT","3.2 · banned kind of VPN tunneling","Split tunneling sends some traffic outside the VPN, bypassing the organization's controls."],
+ ["INBOUND","3.4 · ACL direction: coming in","Traffic entering the network. Every ACL rule names a direction: inbound or outbound."],
+ ["EGRESS","3.4 · traffic leaving the network","Every point of ingress and egress to the internet needs a firewall."],
+ ["INGRESS","3.4 · traffic entering the network","Every point of ingress and egress to the internet needs a firewall — even a branch office link."],
+ ["SHADOW","3.4 · a rule that never fires","A shadowed rule is hidden by a broader rule above it. Put specific rules first."],
+ ["FILTER","3.2 · MAC ______","MAC filtering allows only approved hardware addresses — bypassable by spoofing, but still a layer."],
+ ["TRAFFIC","3.5 · volume + consistency","Traffic volume and consistency are two of the criteria for choosing a detection method."],
+ ["ENCRYPT","3.2 · make frames unreadable","Strong wireless encryption (WPA3, AES) keeps intercepted frames unreadable."],
+ ["SCANNER","3.1 · vulnerability ______","An automated tool that reports known vulnerabilities, their severity and how to fix them."],
+ ["VOLUME","3.5 · high ______ favors signatures","High traffic volume favors signature-based detection, which is faster."],
+ ["SENSOR","3.5 · a NIDS is one","A device that watches traffic at a point in the network and logs or alerts on it."]
 ].filter(w => w[2] && w[0].length >= 4 && w[0].length <= 7);
 
 let run = [], wi = 0, score = 0, row = 0, cur = "", over = false, hintUsed = false, keyState = {};
