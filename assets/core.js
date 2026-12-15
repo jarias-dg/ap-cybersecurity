@@ -4,12 +4,23 @@
 (function () {
   // Site version: bump on every update (shown in the top bar, the menu and C:\CYBER).
   // ALSO change "?v=..." on every <script>/<link> tag in the HTML pages so browsers fetch the new files.
-  const VERSION = "2.1";
+  const VERSION = "3.0";
   const CFG = window.CYBER_CONFIG || { SCORE_URL: "", SECTIONS: ["Section A"] };
   const LS = {
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
+
+  // ---------- colour themes: GREEN · ORANGE · LIGHT (saved per browser) ----------
+  const THEMES = [["green", "GREEN"], ["orange", "ORANGE"], ["light", "LIGHT"]];
+  const themeNow = () => { const t = LS.get("cy_theme", "green"); return THEMES.some(x => x[0] === t) ? t : "green"; };
+  function applyTheme(t) { document.documentElement.setAttribute("data-theme", t); }
+  applyTheme(themeNow());   // runs in <head>, before the page is drawn: no flash
+  function cycleTheme() {
+    const i = THEMES.findIndex(x => x[0] === themeNow()); const t = THEMES[(i + 1) % THEMES.length][0];
+    LS.set("cy_theme", t); applyTheme(t); paintTheme(); beep("ok");
+  }
+  function paintTheme() { const b = document.getElementById("cy-theme"); if (b) b.textContent = "◐ " + THEMES.find(x => x[0] === themeNow())[1]; }
 
   // ---------- games registry (unit 3) ----------
   const GAMES = {
@@ -236,6 +247,7 @@
       <tr><td><kbd>TAB</kbd></td><td>Jump to the next item in order</td></tr>
       <tr><td><kbd>↑</kbd> / <kbd>↓</kbd> in a text box</td><td>Leave the text box</td></tr>
       <tr><td><kbd>ESC</kbd></td><td>Back to the main menu · close a window</td></tr>
+      <tr><td><kbd>◐</kbd> in the top bar</td><td>Change colours: green · orange · light</td></tr>
       <tr><td><kbd>F2</kbd></td><td>Study notes (MANUAL.TXT)</td></tr>
       <tr><td><kbd>F9</kbd></td><td>Hall of Fame</td></tr>
       <tr><td><kbd>F1</kbd> or <kbd>?</kbd></td><td>This help</td></tr></table>
@@ -271,6 +283,7 @@
     bar.innerHTML = `<a class="brand" href="${o.home || "index.html"}" title="Main menu">C:\\CYBER\\UNIT3&gt;</a>
       <span>${esc(o.title || "")}</span><span class="grow ver">UNIT 3 · v${VERSION}</span>
       <button id="cy-who" class="who" title="Change player"></button>
+      <button id="cy-theme" title="Change colours: green · orange · light"></button>
       <button id="cy-mute" title="Sound on/off"></button>
       <a href="${o.home || "index.html"}">ESC=MENU</a>`;
     const keys = o.keys || [["↑↓←→", "Move"], ["ENTER", "Select"]].concat(o.extraKeys || [], (o.noEsc ? [] : [["ESC", "Menu"]]).concat([["F1", "Keys"], ["F2", "Notes"], ["F9", "Hall of Fame"]]));
@@ -279,7 +292,8 @@
     head.appendChild(bar); head.appendChild(kb);
     document.body.prepend(head);
     initKeyNav();
-    paintWho();
+    paintWho(); paintTheme();
+    $("#cy-theme").onclick = cycleTheme;
     $("#cy-who").onclick = () => loginModal(true);
     const mb = $("#cy-mute");
     const pm = () => mb.textContent = LS.get("cy_mute", false) ? "♪ OFF" : "♪ ON";
@@ -306,5 +320,5 @@
     })();
   }
 
-  window.CY = { VERSION, ONE, CFG, LS, GAMES, RANKS, rankFor, esc, norm, shuffle, sample, lev, close, $, $$, el, beep, player, ensurePlayer, loginModal, submitScore, fetchBoard, gameOver, mountChrome, typeLines, localBest };
+  window.CY = { cycleTheme, VERSION, ONE, CFG, LS, GAMES, RANKS, rankFor, esc, norm, shuffle, sample, lev, close, $, $$, el, beep, player, ensurePlayer, loginModal, submitScore, fetchBoard, gameOver, mountChrome, typeLines, localBest };
 })();
