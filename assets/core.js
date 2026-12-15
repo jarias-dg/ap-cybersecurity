@@ -77,13 +77,16 @@
   const ONE = CFG.SECTIONS.length <= 1;
   function player() { const p = LS.get("cy_player", null); if (!p || !p.name) return null; if (ONE) p.section = CFG.SECTIONS[0] || "Class"; return p.section ? p : null; }
   const tagOf = p => ONE ? "" : ` [${p.section}]`;
+  const waiters = []; // games waiting for someone to log in
   function loginModal(force) {
     return new Promise(resolve => {
       const cur = player();
       if (cur && !force) return resolve(cur);
+      if (document.getElementById("lg-name")) { if (!force) waiters.push(resolve); return; }
       const bg = el("div", { class: "modal-bg" });
       const opts = CFG.SECTIONS.map(s => `<option ${cur && cur.section === s ? "selected" : ""}>${esc(s)}</option>`).join("");
-      bg.innerHTML = `<div class="win modal shadow"><div class="title">LOGIN.EXE</div>
+      bg.innerHTML = `<div class="win modal shadow" style="position:relative"><div class="title">LOGIN.EXE</div>
+        <button id="lg-close" class="btn sm ghost" title="Close (Esc)" aria-label="Close" style="position:absolute;top:-16px;right:14px;margin:0;background:var(--bg);border-color:var(--g)">X</button>
         <p class="dim small mt0">Identify yourself, operator. Your name appears on the Hall of Fame.</p>
         <label for="lg-name">FIRST + LAST NAME</label>
         <input id="lg-name" type="text" autocomplete="off" maxlength="28" style="width:100%" value="${cur ? esc(cur.name) : ""}" placeholder="e.g. Juan Arias">
@@ -91,18 +94,22 @@
         <select id="lg-sec" style="width:100%">${opts}</select></div>
         <p id="lg-err" class="bad small"></p>
         <button class="btn primary" id="lg-go">LOG IN</button>
-        ${cur ? '<button class="btn ghost" id="lg-x">CANCEL</button>' : ""}</div>`;
+        <button class="btn ghost" id="lg-x">CANCEL</button></div>`;
       document.body.appendChild(bg);
       const inp = $("#lg-name", bg); inp.focus();
       const go = () => {
         const name = cleanName(inp.value);
         if (name.split(" ").filter(Boolean).length < 2) { $("#lg-err", bg).textContent = "ACCESS DENIED: type your first AND last name."; beep("bad"); return; }
         const p = { name, section: $("#lg-sec", bg).value };
-        LS.set("cy_player", p); bg.remove(); beep("ok"); paintWho(); resolve(p);
+        LS.set("cy_player", p); bg.remove(); beep("ok"); paintWho(); resolve(p); waiters.splice(0).forEach(w => w(p));
       };
       $("#lg-go", bg).onclick = go;
       inp.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
-      const x = $("#lg-x", bg); if (x) x.onclick = () => { bg.remove(); resolve(cur); };
+      // closing without logging in: a game that needed a login simply waits until the player logs in later
+      const close = () => { bg.remove(); beep("key"); if (cur || force) resolve(cur); else waiters.push(resolve); };
+      $("#lg-x", bg).onclick = close; $("#lg-close", bg).onclick = close;
+      bg.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); close(); } });
+      bg.addEventListener("mousedown", e => { if (e.target === bg) close(); });
     });
   }
   const ensurePlayer = () => loginModal(false);
