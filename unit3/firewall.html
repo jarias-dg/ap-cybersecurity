@@ -7,9 +7,9 @@
 <title>FIREWALL.EXE — Unit 3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/cyber.css?v=2.0">
-<script src="../assets/config.js?v=2.0"></script>
-<script src="../assets/core.js?v=2.0"></script>
+<link rel="stylesheet" href="../assets/cyber.css?v=2.1">
+<script src="../assets/config.js?v=2.1"></script>
+<script src="../assets/core.js?v=2.1"></script>
 <style>
   table.acl td{padding:3px 4px;vertical-align:middle}
   table.acl select,table.acl input{font-size:14px;padding:3px 5px;width:100%}
@@ -38,7 +38,7 @@
     <button class="btn primary" id="start">BOOT FIREWALL</button>
   </div>
   <div id="game" class="hidden">
-    <div class="hud"><span><span class="lbl">LEVEL </span><span id="ln">1</span>/9</span><span><span class="lbl">SCORE </span><span id="sc">0</span></span><span style="flex:1"></span><span class="lvlmap" id="map"></span></div>
+    <div class="hud"><span><span class="lbl">LEVEL </span><span id="ln">1</span>/9</span><span><span class="lbl">SCORE </span><span id="sc">0</span></span><span style="flex:1"></span><span class="lvlmap" id="map"></span><span class="small dim" style="font-family:var(--mono);align-self:center">⬆ score uploads when you finish all 9 levels</span></div>
     <div class="win"><div class="title" id="lt">LEVEL</div>
       <div id="stage"></div>
     </div>
@@ -162,7 +162,7 @@ function build(L){
   function paint(){
     CY.$("#acl").innerHTML = `<tr><th>#</th><th>ACTION</th><th>DIR</th><th>PROTO</th><th>SOURCE</th><th>DEST</th><th>PORT</th><th></th></tr>` +
       rules.map((r,i) => `<tr data-i="${i}"><td>${i+1}</td><td>${sel(r[0],["PERMIT","DENY"],0)}</td><td>${sel(r[1],["IN","OUT"],1)}</td><td>${sel(r[2],["TCP","UDP","ICMP","ANY"],2)}</td>
-        <td><input data-f="3" value="${CY.esc(r[3])}" placeholder="ANY or CIDR"></td><td><input data-f="4" value="${CY.esc(r[4])}" placeholder="ANY or IP"></td><td><input data-f="5" value="${CY.esc(r[5])}" placeholder="ANY / 443" style="max-width:90px"></td>
+        <td><input type="text" data-f="3" value="${CY.esc(r[3])}" placeholder="ANY or CIDR"></td><td><input type="text" data-f="4" value="${CY.esc(r[4])}" placeholder="ANY or IP"></td><td><input type="text" data-f="5" value="${CY.esc(r[5])}" placeholder="ANY / 443" style="max-width:90px"></td>
         <td class="ctl" style="white-space:nowrap"><button data-a="up" title="move up">▲</button><button data-a="dn" title="move down">▼</button><button data-a="del" title="delete">✕</button></td></tr>`).join("") +
       `<tr class="implicit"><td>*</td><td colspan="7">IMPLICIT DENY — blocks anything not matched above</td></tr>`;
     CY.$$("#acl tr[data-i]").forEach(tr => {

@@ -7,9 +7,9 @@
 <title>PASSWD.EXE — Unit 3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/cyber.css?v=2.0">
-<script src="../assets/config.js?v=2.0"></script>
-<script src="../assets/core.js?v=2.0"></script>
+<link rel="stylesheet" href="../assets/cyber.css?v=2.1">
+<script src="../assets/config.js?v=2.1"></script>
+<script src="../assets/core.js?v=2.1"></script>
 <style>
   .board{display:grid;gap:6px;justify-content:center;margin:14px 0}
   .row{display:flex;gap:6px;justify-content:center}
@@ -39,7 +39,7 @@
     <button class="btn primary" id="start">START CRACKING</button>
   </div>
   <div id="game" class="hidden">
-    <div class="hud"><span><span class="lbl">TERM </span><span id="n">1</span>/5</span><span><span class="lbl">LENGTH </span><span id="len"></span></span><span><span class="lbl">SCORE </span><span id="sc">0</span></span></div>
+    <div class="hud"><span><span class="lbl">TERM </span><span id="n">1</span>/5</span><span><span class="lbl">LENGTH </span><span id="len"></span></span><span><span class="lbl">SCORE </span><span id="sc">0</span></span><span class="small dim" style="font-family:var(--mono);align-self:center">⬆ score uploads when you finish all 5 terms</span></div>
     <p class="clue" id="clue"></p>
     <div class="board" id="board"></div>
     <div class="center"><p id="msg" class="big"></p><button class="btn sm" id="hint">HINT −20</button><button class="btn primary hidden" id="next">NEXT TERM ▸</button></div>

@@ -7,9 +7,9 @@
 <title>CRYPTIC.SYS — Unit 3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/cyber.css?v=2.0">
-<script src="../assets/config.js?v=2.0"></script>
-<script src="../assets/core.js?v=2.0"></script>
+<link rel="stylesheet" href="../assets/cyber.css?v=2.1">
+<script src="../assets/config.js?v=2.1"></script>
+<script src="../assets/core.js?v=2.1"></script>
 <style>
   .clue{font-family:var(--dos);font-size:40px;line-height:1.15;color:var(--g-hi);margin:10px 0 18px}
   .clue .def{text-decoration:underline;text-decoration-color:var(--amber);text-underline-offset:6px}
@@ -42,7 +42,7 @@
   </div>
 
   <div id="game" class="hidden">
-    <div class="hud"><span><span class="lbl">CLUE </span><span id="n">1</span>/6</span><span><span class="lbl">THIS CLUE </span><span id="worth">100</span></span><span><span class="lbl">TOTAL </span><span id="sc">0</span></span></div>
+    <div class="hud"><span><span class="lbl">CLUE </span><span id="n">1</span>/6</span><span><span class="lbl">THIS CLUE </span><span id="worth">100</span></span><span><span class="lbl">TOTAL </span><span id="sc">0</span></span><span class="small dim" style="font-family:var(--mono);align-self:center">⬆ score uploads when you finish all 6 clues</span></div>
     <div class="win"><div class="title" id="ct">CLUE</div>
       <div class="clue" id="clue"></div>
       <div class="boxes" id="boxes"></div>
@@ -121,17 +121,36 @@ function load(){
   const b = CY.$("#boxes"); b.innerHTML = "";
   [...cl.a].forEach((ch, k) => {
     if (ch === " ") { b.appendChild(CY.el("span", { class: "gap" })); return; }
-    const inp = CY.el("input", { maxlength: "1", "data-k": k, autocomplete: "off", "aria-label": "letter " + (k+1) });
+    const inp = CY.el("input", { type: "text", maxlength: "1", "data-k": k, autocomplete: "off", "aria-label": "letter " + (k+1) });
     b.appendChild(inp);
   });
   const ins = CY.$$("#boxes input");
+  // hinted ("given") boxes are locked: typing, Backspace and arrows all skip over them
+  const open = k => ins[k] && !ins[k].readOnly;
+  const nextOpen = k => { for (let j = k + 1; j < ins.length; j++) if (open(j)) return j; return -1; };
+  const prevOpen = k => { for (let j = k - 1; j >= 0; j--) if (open(j)) return j; return -1; };
   ins.forEach((inp, k) => {
-    inp.addEventListener("input", () => { inp.value = inp.value.replace(/[^a-z]/gi, "").toUpperCase(); inp.classList.remove("wrong"); if (inp.value && ins[k+1]) ins[k+1].focus(); CY.beep("key"); });
+    inp.addEventListener("input", () => {   // fallback for phones/IME keyboards
+      if (inp.readOnly) return;
+      inp.value = inp.value.replace(/[^a-z]/gi, "").slice(-1).toUpperCase(); inp.classList.remove("wrong");
+      if (inp.value) { const n = nextOpen(k); if (n >= 0) ins[n].focus(); }
+    });
     inp.addEventListener("keydown", e => {
-      if (e.key === "Backspace" && !inp.value && ins[k-1]) { ins[k-1].focus(); ins[k-1].value = ""; e.preventDefault(); }
-      if (e.key === "ArrowLeft" && ins[k-1]) ins[k-1].focus();
-      if (e.key === "ArrowRight" && ins[k+1]) ins[k+1].focus();
-      if (e.key === "Enter") { e.preventDefault(); check(); }
+      if (e.key === "Enter") { e.preventDefault(); check(); return; }
+      if (e.key === "ArrowLeft") { e.preventDefault(); const p = prevOpen(k); if (p >= 0) ins[p].focus(); return; }
+      if (e.key === "ArrowRight") { e.preventDefault(); const n = nextOpen(k); if (n >= 0) ins[n].focus(); return; }
+      if (e.key === "Backspace" || e.key === "Delete") {
+        e.preventDefault();
+        if (open(k) && inp.value) { inp.value = ""; inp.classList.remove("wrong"); return; }
+        const p = prevOpen(k); if (p >= 0 && e.key === "Backspace") { ins[p].value = ""; ins[p].classList.remove("wrong"); ins[p].focus(); }
+        return;
+      }
+      if (/^[a-z]$/i.test(e.key) && !e.ctrlKey && !e.metaKey) {   // type straight over a filled box
+        e.preventDefault();
+        let t = open(k) ? k : nextOpen(k); if (t < 0) return;
+        ins[t].value = e.key.toUpperCase(); ins[t].classList.remove("wrong"); CY.beep("key");
+        const n = nextOpen(t); if (n >= 0) ins[n].focus(); else ins[t].focus();
+      }
     });
   });
   ins[0].focus();
@@ -146,13 +165,15 @@ CY.$("#hLet").onclick = () => {
   const free = ins.map((x, k) => k).filter(k => !revealed.has(k) && ins[k].value !== letters[k]);
   if (!free.length) return;
   const k = free[Math.floor(Math.random() * free.length)];
-  revealed.add(k); ins[k].value = letters[k]; ins[k].classList.add("given"); ins[k].readOnly = true;
+  revealed.add(k); ins[k].value = letters[k]; ins[k].classList.remove("wrong"); ins[k].classList.add("given"); ins[k].readOnly = true; ins[k].tabIndex = -1;
   cost(15);
+  const firstEmpty = ins.findIndex(x => !x.readOnly && !x.value); if (firstEmpty >= 0) ins[firstEmpty].focus();
   if (revealed.size >= letters.length - 1) CY.$("#hLet").disabled = true;
 };
 function check(){
   if (solved) return;
   const ins = CY.$$("#boxes input"); const letters = cl.a.replace(/ /g, "");
+  revealed.forEach(k => { ins[k].value = letters[k]; });   // safety net: hinted letters can never go missing
   const guess = ins.map(x => x.value).join("");
   if (guess.length < letters.length) { CY.$("#boxes").classList.add("flash-bad"); setTimeout(() => CY.$("#boxes").classList.remove("flash-bad"), 500); CY.beep("bad"); return; }
   if (guess === letters) return finish(true);

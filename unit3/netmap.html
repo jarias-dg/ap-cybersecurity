@@ -7,9 +7,9 @@
 <title>NETMAP — Unit 3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/cyber.css?v=2.0">
-<script src="../assets/config.js?v=2.0"></script>
-<script src="../assets/core.js?v=2.0"></script>
+<link rel="stylesheet" href="../assets/cyber.css?v=2.1">
+<script src="../assets/config.js?v=2.1"></script>
+<script src="../assets/core.js?v=2.1"></script>
 <style>
   .layout{display:grid;grid-template-columns:230px 1fr;gap:18px}
   @media (max-width:760px){.layout{grid-template-columns:1fr}}
@@ -44,7 +44,7 @@
     <button class="btn primary" id="start">OPEN NETMAP</button>
   </div>
   <div id="game" class="hidden">
-    <div class="hud"><span><span class="lbl">MAP </span><span id="n">1</span>/4</span><span><span class="lbl">SCORE </span><span id="sc">0</span></span></div>
+    <div class="hud"><span><span class="lbl">MAP </span><span id="n">1</span>/4</span><span><span class="lbl">SCORE </span><span id="sc">0</span></span><span class="small dim" style="font-family:var(--mono);align-self:center">⬆ score uploads when you finish all 4 maps</span></div>
     <div class="win"><div class="title" id="tt">MAP</div>
       <p class="mt0" id="brief"></p>
       <div class="layout">

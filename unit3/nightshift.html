@@ -7,9 +7,9 @@
 <title>NIGHTSHIFT — Unit 3 text adventure</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/cyber.css?v=2.0">
-<script src="../assets/config.js?v=2.0"></script>
-<script src="../assets/core.js?v=2.0"></script>
+<link rel="stylesheet" href="../assets/cyber.css?v=2.1">
+<script src="../assets/config.js?v=2.1"></script>
+<script src="../assets/core.js?v=2.1"></script>
 <style>
   #term{background:#000;border:3px double var(--g);height:calc(100vh - 230px);min-height:380px;overflow-y:auto;padding:14px 16px;font-family:var(--mono);font-size:15px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
   #term .sys{color:var(--g-dim)}
@@ -25,9 +25,9 @@
 </head>
 <body>
 <main class="wrap" style="padding-bottom:40px">
-  <div class="side"><h1 style="margin:0">NIGHTSHIFT</h1><span class="hud" style="margin:0"><span><span class="lbl">INCIDENT </span><span id="st">0</span>/6</span><span><span class="lbl">SCORE </span><span id="sc">0</span></span></span><span class="dim small">type <code>help</code> · <code>hint</code> costs 40 · wrong diagnoses cost 25</span></div>
+  <div class="side"><h1 style="margin:0">NIGHTSHIFT</h1><span class="hud" style="margin:0"><span><span class="lbl">INCIDENT </span><span id="st">0</span>/6</span><span><span class="lbl">SCORE </span><span id="sc">0</span></span></span><span class="dim small">⬆ score uploads after incident 6 · type <code>help</code> · <code>hint</code> costs 40 · wrong diagnoses cost 25</span></div>
   <div id="term" tabindex="0"></div>
-  <div class="inline" data-nokbd><span id="ps">NOC-01 C:\&gt;</span><input id="cmd" autocomplete="off" spellcheck="false" aria-label="command"></div>
+  <div class="inline" data-nokbd><span id="ps">NOC-01 C:\&gt;</span><input type="text" id="cmd" autocomplete="off" spellcheck="false" aria-label="command"></div>
 </main>
 <script>
 CY.mountChrome({ title: "NIGHTSHIFT", noEsc: true, keys: [["help","commands"],["hint","−40"],["↑↓","command history"],["TAB","leave terminal"],["menu","exit"],["F1","Keys"]] });
