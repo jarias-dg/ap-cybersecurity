@@ -20,6 +20,7 @@ Interactive study guides for AP Cybersecurity at GEMS American Academy Qatar, wi
 | HALL_OF_FAME | Class scoreboard (Google Sheets backend) |
 
 ## Version history
+- **v3.0** — colour themes: ◐ button in the top bar switches GREEN · ORANGE · LIGHT (white background, dark text); saved per browser · colour legends in PASSWD.EXE and THREAT_HUNT work in every theme
 - **v2.1** — fixed invisible (black) typing in PATCH.EXE, FIREWALL.EXE and NIGHTSHIFT · CRYPTIC.SYS hinted letters can no longer be erased (students got stuck) · each game says when its score uploads
 - **v2.0** — keyboard (BIOS-style) navigation with key strip at the top · DEEP SCAN bank 14 → 49 prompts · login window can be closed (X / Cancel / Esc) · single-class login (no section) · version shown in the top bar
 - **v1.0** — first release of Unit 3
