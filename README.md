@@ -19,4 +19,8 @@ Interactive study guides for AP Cybersecurity at GEMS American Academy Qatar, wi
 | CASE_FILES | FRQ practice with rubric self-check |
 | HALL_OF_FAME | Class scoreboard (Google Sheets backend) |
 
+## Version history
+- **v2.0** — keyboard (BIOS-style) navigation with key strip at the top · DEEP SCAN bank 14 → 49 prompts · login window can be closed (X / Cancel / Esc) · single-class login (no section) · version shown in the top bar
+- **v1.0** — first release of Unit 3
+
 Setup steps are in **SETUP.md**. The only file you need to edit is `assets/config.js`.
