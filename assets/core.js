@@ -86,7 +86,7 @@
       bg.innerHTML = `<div class="win modal shadow"><div class="title">LOGIN.EXE</div>
         <p class="dim small mt0">Identify yourself, operator. Your name appears on the Hall of Fame.</p>
         <label for="lg-name">FIRST + LAST NAME</label>
-        <input id="lg-name" type="text" autocomplete="off" maxlength="28" style="width:100%" value="${cur ? esc(cur.name) : ""}" placeholder="e.g. Sara Al-Kuwari">
+        <input id="lg-name" type="text" autocomplete="off" maxlength="28" style="width:100%" value="${cur ? esc(cur.name) : ""}" placeholder="e.g. Juan Arias">
         <div style="${CFG.SECTIONS.length > 1 ? "" : "display:none"}"><label for="lg-sec">SECTION</label>
         <select id="lg-sec" style="width:100%">${opts}</select></div>
         <p id="lg-err" class="bad small"></p>
