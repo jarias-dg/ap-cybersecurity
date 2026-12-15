@@ -7,30 +7,30 @@
 <title>NETMAP — Unit 3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/cyber.css?v=2.1">
-<script src="../assets/config.js?v=2.1"></script>
-<script src="../assets/core.js?v=2.1"></script>
+<link rel="stylesheet" href="../assets/cyber.css?v=3.0">
+<script src="../assets/config.js?v=3.0"></script>
+<script src="../assets/core.js?v=3.0"></script>
 <style>
   .layout{display:grid;grid-template-columns:230px 1fr;gap:18px}
   @media (max-width:760px){.layout{grid-template-columns:1fr}}
-  .palette .tok{display:block;width:100%;margin:5px 0;text-align:left;font-family:var(--dos);font-size:20px;background:#000;color:var(--g);border:1px solid var(--g-dim);padding:4px 10px;cursor:grab}
-  .palette .tok.sel{background:var(--g);color:#000}
+  .palette .tok{display:block;width:100%;margin:5px 0;text-align:left;font-family:var(--dos);font-size:20px;background:var(--void);color:var(--g);border:1px solid var(--g-dim);padding:4px 10px;cursor:grab}
+  .palette .tok.sel{background:var(--g);color:var(--ink)}
   .palette .tok small{display:block;font-family:var(--mono);font-size:11px;color:var(--g-dim)}
-  .palette .tok.sel small{color:#000}
+  .palette .tok.sel small{color:var(--ink)}
   .dia{display:flex;flex-direction:column;align-items:center;gap:0;padding:10px 0}
   .lvl{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;width:100%}
   .wire{width:2px;height:22px;background:var(--g-dim);box-shadow:var(--glow)}
   .node,.slot{min-width:150px;padding:8px 12px;text-align:center;font-family:var(--dos);font-size:20px;line-height:1.1}
-  .node{border:1px solid var(--g);color:var(--g-hi);background:#000}
+  .node{border:1px solid var(--g);color:var(--g-hi);background:var(--void)}
   .node small,.slot small{display:block;font-family:var(--mono);font-size:11px;color:var(--g-dim)}
   .zone{border:1px dashed var(--g-dim);padding:12px;margin:0;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:200px}
   .zone>.zl{font-family:var(--dos);font-size:18px;color:var(--amber)}
-  .slot{border:2px dashed var(--amber);color:var(--amber);cursor:pointer;background:rgba(255,191,60,.04)}
-  .slot.filled{border-style:solid;border-color:var(--g);color:#000;background:var(--g);text-shadow:none}
-  .slot.filled small{color:#000}
-  .slot.over{background:rgba(255,191,60,.25)}
+  .slot{border:2px dashed var(--amber);color:var(--amber);cursor:pointer;background:rgba(var(--a-rgb),.04)}
+  .slot.filled{border-style:solid;border-color:var(--g);color:var(--ink);background:var(--g);text-shadow:none}
+  .slot.filled small{color:var(--ink)}
+  .slot.over{background:rgba(var(--a-rgb),.25)}
   .slot.ok{outline:3px solid var(--g-hi);outline-offset:3px}
-  .slot.no{border-color:var(--red);background:var(--red);color:#000}
+  .slot.no{border-color:var(--red);background:var(--red);color:var(--ink)}
   .fbl li{margin:6px 0}
 </style>
 </head>

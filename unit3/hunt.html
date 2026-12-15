@@ -7,20 +7,20 @@
 <title>THREAT_HUNT — Unit 3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/cyber.css?v=2.1">
-<script src="../assets/config.js?v=2.1"></script>
-<script src="../assets/core.js?v=2.1"></script>
+<link rel="stylesheet" href="../assets/cyber.css?v=3.0">
+<script src="../assets/config.js?v=3.0"></script>
+<script src="../assets/core.js?v=3.0"></script>
 <style>
-  .log{background:#000;border:1px solid var(--g-dark);font-family:var(--mono);font-size:13px;max-height:440px;overflow:auto}
+  .log{background:var(--void);border:1px solid var(--g-dark);font-family:var(--mono);font-size:13px;max-height:440px;overflow:auto}
   .log div{padding:3px 10px 3px 0;cursor:pointer;white-space:pre;border-left:3px solid transparent}
-  .log div:hover{background:rgba(61,255,110,.07)}
+  .log div:hover{background:rgba(var(--g-rgb),.07)}
   .log div .num{color:var(--g-dim);display:inline-block;width:3em;text-align:right;margin-right:12px;user-select:none}
-  .log div.flag{background:rgba(255,191,60,.18);border-left-color:var(--amber)}
-  .log div.right{background:rgba(61,255,110,.22);border-left-color:var(--g)}
-  .log div.wrong{background:rgba(255,79,79,.18);border-left-color:var(--red)}
+  .log div.flag{background:rgba(var(--a-rgb),.18);border-left-color:var(--amber)}
+  .log div.right{background:rgba(var(--g-rgb),.22);border-left-color:var(--g)}
+  .log div.wrong{background:rgba(var(--r-rgb),.18);border-left-color:var(--red)}
   .log div.missed{border-left-color:var(--g);outline:1px dashed var(--g)}
   .opts button{display:block;width:100%;text-align:left}
-  .opts button.pick{background:var(--g);color:#000}
+  .opts button.pick{background:var(--g);color:var(--ink)}
   .ctx{font-size:16px}
 </style>
 </head>
@@ -192,7 +192,7 @@ CY.$("#sub").onclick = () => {
   CY.$$("#opts button").forEach(b => { if (b.textContent === c.ans) b.classList.add("primary"); });
   CY.$("#fb").innerHTML = `<p class="${atkOk ? "ok" : "bad"}">${atkOk ? "✓" : "✕"} Attack: <b>${c.ans}</b> (${atkOk ? "+50" : "0"})</p>
     <p>Evidence: ${found}/${ev.size} found${wrong ? `, ${wrong} false flag(s)` : ""} → +${evPts}</p>
-    <p class="small"><span class="ok">green</span> = correct flag · <span class="bad">red</span> = innocent line · dashed = evidence you missed</p>
+    <p class="small"><span style="background:rgba(var(--g-rgb),.22);padding:0 6px">solid</span> = correct flag · <span style="background:rgba(var(--r-rgb),.18);padding:0 6px">red</span> = innocent line · <span style="outline:1px dashed var(--g);padding:0 6px">dashed</span> = evidence you missed</p>
     <div class="note">${c.ex}</div><button class="btn primary" id="nx">${i === run.length-1 ? "CLOSE QUEUE ▸" : "NEXT TICKET ▸"}</button>`;
   CY.$("#nx").onclick = () => { i++; if (i < run.length) load(); else CY.gameOver("hunt", score, { again: () => location.reload() }); };
 };

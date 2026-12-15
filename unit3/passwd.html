@@ -7,23 +7,23 @@
 <title>PASSWD.EXE — Unit 3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/cyber.css?v=2.1">
-<script src="../assets/config.js?v=2.1"></script>
-<script src="../assets/core.js?v=2.1"></script>
+<link rel="stylesheet" href="../assets/cyber.css?v=3.0">
+<script src="../assets/config.js?v=3.0"></script>
+<script src="../assets/core.js?v=3.0"></script>
 <style>
   .board{display:grid;gap:6px;justify-content:center;margin:14px 0}
   .row{display:flex;gap:6px;justify-content:center}
-  .cell{width:54px;height:58px;border:1px solid var(--g-dark);display:flex;align-items:center;justify-content:center;font-family:var(--dos);font-size:40px;color:var(--g-hi);background:#000}
+  .cell{width:54px;height:58px;border:1px solid var(--g-dark);display:flex;align-items:center;justify-content:center;font-family:var(--dos);font-size:40px;color:var(--g-hi);background:var(--void)}
   .cell.typed{border-color:var(--g)}
-  .cell.hit{background:var(--g);color:#000;text-shadow:none;border-color:var(--g)}
-  .cell.near{background:var(--amber);color:#000;text-shadow:none;border-color:var(--amber)}
-  .cell.miss{background:#0b160b;color:var(--g-dim);text-shadow:none}
+  .cell.hit{background:var(--g);color:var(--ink);text-shadow:none;border-color:var(--g)}
+  .cell.near{background:var(--amber);color:var(--ink);text-shadow:none;border-color:var(--amber)}
+  .cell.miss{background:var(--miss);color:var(--g-dim);text-shadow:none}
   .kb{display:flex;flex-direction:column;gap:6px;align-items:center;margin-top:10px}
   .kb div{display:flex;gap:5px}
-  .kb button{font-family:var(--dos);font-size:22px;min-width:38px;height:46px;background:#000;color:var(--g);border:1px solid var(--g-dim);cursor:pointer}
+  .kb button{font-family:var(--dos);font-size:22px;min-width:38px;height:46px;background:var(--void);color:var(--g);border:1px solid var(--g-dim);cursor:pointer}
   .kb button.wide{min-width:74px}
-  .kb button.hit{background:var(--g);color:#000}
-  .kb button.near{background:var(--amber);color:#000}
+  .kb button.hit{background:var(--g);color:var(--ink)}
+  .kb button.near{background:var(--amber);color:var(--ink)}
   .kb button.miss{opacity:.3}
   .clue{text-align:center;color:var(--g-dim)}
   @media (max-width:640px){.cell{width:40px;height:44px;font-size:30px}.kb button{min-width:28px;font-size:18px}}
@@ -32,7 +32,7 @@
 <body>
 <main class="wrap">
   <h1>PASSWD.EXE</h1>
-  <p class="dim mt0">Crack 5 hidden Unit 3 terms · 6 attempts each · <span class="inv">GREEN</span> right spot · <span style="background:var(--amber);color:#000;padding:0 4px">AMBER</span> wrong spot · grey = not in the word.</p>
+  <p class="dim mt0">Crack 5 hidden Unit 3 terms · 6 attempts each · <span class="inv">&nbsp;A&nbsp;</span> right letter, right spot · <span style="background:var(--amber);color:var(--ink);padding:0 4px">&nbsp;B&nbsp;</span> right letter, wrong spot · <span style="background:var(--miss);color:var(--g-dim);padding:0 4px">&nbsp;C&nbsp;</span> not in the word.</p>
   <div id="intro" class="win"><div class="title">BRUTE FORCE PROTOCOL</div>
     <p class="mt0">Each term is 4–7 letters. The length is shown by the grid. Points per word: solved in 1 → 120, then −20 per extra attempt (6th try → 20). Use <b>HINT</b> to see a topic clue (−20).</p>
     <p class="dim small">Any letters count as a guess — there's no dictionary check, so think strategically.</p>
