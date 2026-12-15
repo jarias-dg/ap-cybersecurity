@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23000%22/%3E%3Ctext x=%222%22 y=%2213%22 font-family=%22monospace%22 font-size=%2213%22 fill=%22%233dff6e%22%3E%3E_%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FIREWALL.EXE — Unit 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cyber.css">
+<script src="../assets/config.js"></script>
+<script src="../assets/core.js"></script>
+<style>
+  table.acl td{padding:3px 4px;vertical-align:middle}
+  table.acl select,table.acl input{font-size:14px;padding:3px 5px;width:100%}
+  table.acl input.bad{border-color:var(--red)}
+  table.acl .ctl button{background:transparent;border:1px solid var(--g-dark);color:var(--g);cursor:pointer;font-family:var(--dos);font-size:18px;padding:0 6px}
+  table.acl .ctl button:hover{background:var(--g);color:#000}
+  table.acl tr.implicit td{color:var(--g-dim);font-style:italic}
+  table.acl tr.fired td{background:rgba(61,255,110,.18)}
+  .req{font-size:17px;line-height:1.6}
+  .opt{display:block;width:100%;text-align:left;margin:6px 0}
+  .pkt{font-family:var(--mono);background:#000;border:1px solid var(--g-dark);padding:8px 12px;margin:10px 0}
+  .lvlmap{display:flex;gap:6px;flex-wrap:wrap}
+  .lvlmap span{font-family:var(--dos);font-size:20px;border:1px solid var(--g-dark);padding:0 8px;color:var(--g-dim)}
+  .lvlmap span.on{border-color:var(--g);color:var(--g-hi)}
+  .lvlmap span.done{background:var(--g);color:#000}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>FIREWALL.EXE</h1>
+  <p class="dim mt0">9 levels · 100 pts each. Levels 1–3: trace packets through an ACL. Levels 4–9: write the ACL yourself and fire test packets at it.</p>
+  <div id="intro" class="win"><div class="title">ACL LAWS</div>
+    <p class="mt0"><span class="inv">1</span> Rules are checked <b>top to bottom</b>. <span class="inv">2</span> The <b>first match</b> fires, and checking stops. <span class="inv">3</span> If nothing matches, the <b>implicit deny</b> blocks the packet.</p>
+    <p>A rule matches only if <b>every</b> field matches: direction, protocol, source, destination, destination port. <code>ANY</code> matches everything. <code>192.168.1.0/24</code> = every address 192.168.1.0–192.168.1.255. A single host can be written <code>10.0.0.5</code> or <code>10.0.0.5/32</code>.</p>
+    <p class="dim small">Build levels: 100 pts if your first test run passes, −15 for every failed run (minimum 40).</p>
+    <button class="btn primary" id="start">BOOT FIREWALL</button>
+  </div>
+  <div id="game" class="hidden">
+    <div class="hud"><span><span class="lbl">LEVEL </span><span id="ln">1</span>/9</span><span><span class="lbl">SCORE </span><span id="sc">0</span></span><span style="flex:1"></span><span class="lvlmap" id="map"></span></div>
+    <div class="win"><div class="title" id="lt">LEVEL</div>
+      <div id="stage"></div>
+    </div>
+  </div>
+</main>
+<script>
+CY.mountChrome({ title: "FIREWALL.EXE" });
+// rule: [action, dir, proto, src, dst, port]   packet: [dir, proto, src, dst, port, expected?]
+const LEVELS = [
+ { type: "predict", name: "SSH ONLY",
+   brief: "The admin wants SSH in and every other inbound TCP connection blocked.",
+   acl: [["PERMIT","IN","TCP","ANY","ANY","22"],["DENY","IN","TCP","ANY","ANY","ANY"]],
+   pkts: [["IN","TCP","198.51.100.7","10.0.0.5","22"],["IN","TCP","198.51.100.7","10.0.0.5","80"],["IN","UDP","198.51.100.7","10.0.0.5","53"]],
+   after: "If the two rules were swapped, Rule 1 (DENY all TCP) would match SSH first — SSH would be blocked too. Order matters." },
+ { type: "predict", name: "THE SHADOW",
+   brief: "Someone tried to block a suspicious range from the web server. Did it work?",
+   acl: [["PERMIT","IN","TCP","ANY","ANY","80"],["DENY","IN","TCP","203.0.113.0/24","ANY","80"],["PERMIT","IN","TCP","192.168.1.0/24","10.0.0.5","1433"]],
+   pkts: [["IN","TCP","203.0.113.50","10.0.0.80","80"],["IN","TCP","192.168.1.20","10.0.0.5","1433"],["IN","TCP","192.168.1.20","10.0.0.6","1433"]],
+   after: "Rule 2 is a SHADOWED rule: Rule 1 matches every port-80 packet first, so Rule 2 can never fire. Fix: move the specific DENY above the broad PERMIT." },
+ { type: "predict", name: "TWO DIRECTIONS",
+   brief: "This ACL filters traffic in both directions. Read the direction column carefully.",
+   acl: [["DENY","OUT","TCP","192.168.1.0/24","ANY","23"],["PERMIT","OUT","TCP","192.168.1.0/24","ANY","ANY"],["PERMIT","IN","TCP","ANY","10.0.1.10","443"],["DENY","IN","ANY","ANY","ANY","ANY"]],
+   pkts: [["OUT","TCP","192.168.1.30","198.51.100.7","23"],["IN","TCP","198.51.100.7","10.0.1.10","443"],["IN","TCP","198.51.100.7","192.168.1.30","3389"]],
+   after: "Rule 1 blocks internal users from Telnet (plain-text) to the outside. Rule 4 is an explicit deny-all; the implicit deny would have done the same job." },
+ { type: "build", name: "OPEN THE SHOP",
+   req: "The public web server is <b>10.0.1.10</b>. Allow anyone on the internet to reach it over <b>HTTPS (TCP 443)</b>. Everything else should be blocked.",
+   start: [],
+   tests: [["IN","TCP","8.8.8.8","10.0.1.10","443","PERMIT"],["IN","TCP","8.8.8.8","10.0.1.10","22","DENY"],["IN","TCP","8.8.8.8","10.0.1.11","443","DENY"],["IN","UDP","8.8.8.8","10.0.1.10","443","DENY"]] },
+ { type: "build", name: "DATABASE VAULT",
+   req: "Security requirement: <i>“Only the application server at <b>10.0.2.8</b> should be able to reach the database server at <b>10.0.3.15</b> on <b>TCP 3306</b> (MySQL).”</i>",
+   start: [],
+   tests: [["IN","TCP","10.0.2.8","10.0.3.15","3306","PERMIT"],["IN","TCP","10.0.2.9","10.0.3.15","3306","DENY"],["IN","TCP","203.0.113.5","10.0.3.15","3306","DENY"],["IN","TCP","10.0.2.8","10.0.3.15","22","DENY"],["IN","TCP","10.0.2.8","10.0.3.16","3306","DENY"]] },
+ { type: "build", name: "FIX THE SHADOW",
+   req: "A junior admin wrote these rules. Goal: <b>block HTTP (TCP 80) from the suspicious range 203.0.113.0/24</b> but <b>allow HTTP to 10.0.0.80 from everyone else</b>. The rules are right — the <b>order</b> is wrong. Use ▲▼ to fix it.",
+   start: [["PERMIT","IN","TCP","ANY","10.0.0.80","80"],["DENY","IN","TCP","203.0.113.0/24","ANY","80"]],
+   tests: [["IN","TCP","203.0.113.50","10.0.0.80","80","DENY"],["IN","TCP","203.0.113.199","10.0.0.80","80","DENY"],["IN","TCP","198.51.100.4","10.0.0.80","80","PERMIT"]] },
+ { type: "build", name: "ADMIN ACCESS",
+   req: "Server <b>10.0.0.5</b> accepts SSH (TCP 22). Only the IT admin subnet <b>192.168.10.0/24</b> may SSH to it. Everyone may reach its website on <b>TCP 80</b>.",
+   start: [],
+   tests: [["IN","TCP","192.168.10.44","10.0.0.5","22","PERMIT"],["IN","TCP","192.168.20.44","10.0.0.5","22","DENY"],["IN","TCP","203.0.113.9","10.0.0.5","22","DENY"],["IN","TCP","203.0.113.9","10.0.0.5","80","PERMIT"],["IN","TCP","192.168.10.44","10.0.0.5","3389","DENY"]] },
+ { type: "build", name: "FIREWALL B — HOSPITAL",
+   req: "Adams County Hospital. Staff workstations are <b>192.168.1.0/24</b>, guest Wi-Fi is <b>192.168.50.0/24</b>. Only staff may reach the patient-records file server <b>10.10.0.20</b>, and only on <b>TCP 445</b> (SMB).",
+   start: [],
+   tests: [["IN","TCP","192.168.1.37","10.10.0.20","445","PERMIT"],["IN","TCP","192.168.50.12","10.10.0.20","445","DENY"],["IN","TCP","192.168.1.37","10.10.0.20","3389","DENY"],["IN","TCP","203.0.113.77","10.10.0.20","445","DENY"]] },
+ { type: "build", name: "EGRESS CONTROL",
+   req: "Two jobs: (1) Internal users <b>192.168.1.0/24</b> may browse the web <b>outbound</b> on <b>TCP 80 and TCP 443</b> only. (2) The public DNS server <b>10.0.1.53</b> must accept <b>inbound UDP 53</b> from anyone.",
+   start: [],
+   tests: [["OUT","TCP","192.168.1.5","93.184.216.34","443","PERMIT"],["OUT","TCP","192.168.1.5","93.184.216.34","80","PERMIT"],["OUT","TCP","192.168.1.5","93.184.216.34","23","DENY"],["OUT","TCP","10.9.9.9","93.184.216.34","443","DENY"],["IN","UDP","8.8.8.8","10.0.1.53","53","PERMIT"],["IN","TCP","8.8.8.8","10.0.1.53","53","DENY"]] }
+];
+
+// ---------- matching engine ----------
+function ipToInt(ip){ const p = ip.split(".").map(Number); return ((p[0]<<24)>>>0) + (p[1]<<16) + (p[2]<<8) + p[3]; }
+function validAddr(s){ s = s.trim().toUpperCase(); if (s === "ANY" || s === "ALL") return true; const m = s.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(\/(\d{1,2}))?$/); return !!m && [1,2,3,4].every(i => +m[i] <= 255) && (!m[6] || +m[6] <= 32); }
+function validPort(s){ s = s.trim().toUpperCase(); return s === "ANY" || s === "ALL" || (/^\d{1,5}$/.test(s) && +s <= 65535); }
+function addrMatch(rule, ip){
+  rule = rule.trim().toUpperCase(); if (rule === "ANY" || rule === "ALL") return true;
+  const [base, bits] = rule.split("/"); const b = bits === undefined ? 32 : +bits;
+  if (b === 0) return true; const mask = (0xFFFFFFFF << (32 - b)) >>> 0;
+  return ((ipToInt(base) & mask) >>> 0) === ((ipToInt(ip) & mask) >>> 0);
+}
+function fire(acl, pk){
+  for (let i = 0; i < acl.length; i++) {
+    const [act, dir, proto, src, dst, port] = acl[i];
+    const any = v => ["ANY","ALL"].includes(String(v).trim().toUpperCase());
+    if (dir !== pk[0]) continue;
+    if (!any(proto) && proto !== pk[1]) continue;
+    if (!addrMatch(src, pk[2]) || !addrMatch(dst, pk[3])) continue;
+    if (!any(port) && String(port).trim() !== pk[4]) continue;
+    return { rule: i, action: act };
+  }
+  return { rule: -1, action: "DENY" };
+}
+const pktTxt = p => `${p[0] === "IN" ? "INBOUND" : "OUTBOUND"} ${p[1]}  ${p[2]} → ${p[3]} : ${p[4]}`;
+const ruleRow = (r, i, cls) => `<tr class="${cls||""}"><td>${i+1}</td>${r.map((c,k)=>`<td class="${k===0?(c==="PERMIT"?"hi":"red"):""}">${c}</td>`).join("")}</tr>`;
+const HEAD = `<tr><th>#</th><th>ACTION</th><th>DIR</th><th>PROTO</th><th>SOURCE</th><th>DEST</th><th>PORT</th></tr>`;
+
+// ---------- game ----------
+let li = 0, score = 0, status = [];
+CY.$("#start").onclick = async () => { await CY.ensurePlayer(); li = 0; score = 0; status = LEVELS.map(() => 0); CY.$("#intro").classList.add("hidden"); CY.$("#game").classList.remove("hidden"); load(); };
+function map(){ CY.$("#map").innerHTML = LEVELS.map((l,i) => `<span class="${status[i] ? "done" : i===li ? "on" : ""}">${i+1}</span>`).join(""); }
+function load(){
+  CY.$("#ln").textContent = li+1; CY.$("#sc").textContent = score; map();
+  const L = LEVELS[li]; CY.$("#lt").textContent = `LEVEL ${li+1} · ${L.name}`;
+  L.type === "predict" ? predict(L) : build(L);
+}
+function nextBtn(){ return `<button class="btn primary" id="nx">${li === LEVELS.length-1 ? "FINISH ▸" : "NEXT LEVEL ▸"}</button>`; }
+function bindNext(){ CY.$("#nx").onclick = () => { li++; if (li < LEVELS.length) load(); else CY.gameOver("firewall", score, { again: () => location.reload() }); }; }
+
+function predict(L){
+  let pi = 0, pts = 0; const per = Math.round(100 / L.pkts.length);
+  const st = CY.$("#stage");
+  function show(){
+    const pk = L.pkts[pi];
+    st.innerHTML = `<p class="req mt0">${L.brief}</p><div class="tablewrap"><table class="dos acl">${HEAD}${L.acl.map((r,i)=>ruleRow(r,i)).join("")}<tr class="implicit"><td>*</td><td colspan="6">IMPLICIT DENY (everything not matched)</td></tr></table></div>
+      <p class="dim mb0">PACKET ${pi+1} OF ${L.pkts.length}</p><div class="pkt">${pktTxt(pk)}</div><p class="mt0">Which rule fires, and what happens?</p>
+      <div id="opts">${L.acl.map((r,i)=>`<button class="btn opt" data-r="${i}">Rule ${i+1} fires → ${r[0]}</button>`).join("")}<button class="btn opt" data-r="-1">No rule matches → IMPLICIT DENY</button></div><div id="fb"></div>`;
+    CY.$$("#opts button").forEach(b => b.onclick = () => answer(+b.dataset.r));
+  }
+  function answer(r){
+    const res = fire(L.acl, L.pkts[pi]); const ok = r === res.rule;
+    if (ok) pts += per;
+    CY.beep(ok ? "ok" : "bad");
+    CY.$$("#opts button").forEach(b => { b.disabled = true; if (+b.dataset.r === res.rule) b.classList.add("primary"); });
+    CY.$$("table.acl tr")[res.rule === -1 ? L.acl.length + 1 : res.rule + 1].classList.add("fired");
+    const why = res.rule === -1 ? "No rule matched every field, so the implicit deny blocked it." : `Rule ${res.rule+1} is the first rule whose direction, protocol, source, destination and port all match. Checking stops there → ${res.action}.`;
+    const last = pi === L.pkts.length - 1;
+    CY.$("#fb").innerHTML = `<p class="${ok ? "ok" : "bad"}">${ok ? "✓ CORRECT +" + per : "✕ WRONG"} — ${why}</p>${last ? `<div class="note amber">${L.after}</div>` : ""}<button class="btn primary" id="np">${last ? "LEVEL COMPLETE ▸" : "NEXT PACKET ▸"}</button>`;
+    CY.$("#np").onclick = () => { if (!last) { pi++; show(); } else { pts = Math.min(100, pts + (pts === per * L.pkts.length ? 100 - per * L.pkts.length : 0)); score += pts; status[li] = 1; CY.$("#sc").textContent = score; li++; if (li < LEVELS.length) load(); else CY.gameOver("firewall", score); } };
+  }
+  show();
+}
+
+function build(L){
+  let rules = L.start.map(r => r.slice()); let fails = 0, passed = false;
+  const st = CY.$("#stage");
+  st.innerHTML = `<p class="req mt0">${L.req}</p>
+    <div class="tablewrap"><table class="dos acl" id="acl"></table></div>
+    <button class="btn sm" id="add">+ ADD RULE</button> <button class="btn primary" id="run">▸ RUN TEST PACKETS</button>
+    <div id="out"></div>`;
+  const sel = (v, opts, f) => `<select data-f="${f}">${opts.map(o => `<option ${o===v?"selected":""}>${o}</option>`).join("")}</select>`;
+  function paint(){
+    CY.$("#acl").innerHTML = `<tr><th>#</th><th>ACTION</th><th>DIR</th><th>PROTO</th><th>SOURCE</th><th>DEST</th><th>PORT</th><th></th></tr>` +
+      rules.map((r,i) => `<tr data-i="${i}"><td>${i+1}</td><td>${sel(r[0],["PERMIT","DENY"],0)}</td><td>${sel(r[1],["IN","OUT"],1)}</td><td>${sel(r[2],["TCP","UDP","ICMP","ANY"],2)}</td>
+        <td><input data-f="3" value="${CY.esc(r[3])}" placeholder="ANY or CIDR"></td><td><input data-f="4" value="${CY.esc(r[4])}" placeholder="ANY or IP"></td><td><input data-f="5" value="${CY.esc(r[5])}" placeholder="ANY / 443" style="max-width:90px"></td>
+        <td class="ctl" style="white-space:nowrap"><button data-a="up" title="move up">▲</button><button data-a="dn" title="move down">▼</button><button data-a="del" title="delete">✕</button></td></tr>`).join("") +
+      `<tr class="implicit"><td>*</td><td colspan="7">IMPLICIT DENY — blocks anything not matched above</td></tr>`;
+    CY.$$("#acl tr[data-i]").forEach(tr => {
+      const i = +tr.dataset.i;
+      tr.querySelectorAll("[data-f]").forEach(e => e.addEventListener("input", () => { rules[i][+e.dataset.f] = e.value; }));
+      tr.querySelectorAll("[data-a]").forEach(b => b.onclick = () => {
+        const a = b.dataset.a;
+        if (a === "del") rules.splice(i, 1);
+        if (a === "up" && i > 0) [rules[i-1], rules[i]] = [rules[i], rules[i-1]];
+        if (a === "dn" && i < rules.length - 1) [rules[i+1], rules[i]] = [rules[i], rules[i+1]];
+        CY.beep("key"); paint();
+      });
+    });
+  }
+  paint();
+  CY.$("#add").onclick = () => { rules.push(["PERMIT","IN","TCP","ANY","ANY","ANY"]); CY.beep("key"); paint(); };
+  CY.$("#run").onclick = () => {
+    if (passed) return;
+    // validate
+    let bad = false;
+    CY.$$("#acl tr[data-i]").forEach(tr => {
+      tr.querySelectorAll("input").forEach(inp => { const f = +inp.dataset.f; const ok = f === 5 ? validPort(inp.value) : validAddr(inp.value); inp.classList.toggle("bad", !ok); if (!ok) bad = true; });
+    });
+    if (bad) { CY.$("#out").innerHTML = `<p class="bad">SYNTAX ERROR: addresses must be ANY, an IP (10.0.0.5) or CIDR (10.0.0.0/24); ports must be ANY or a number.</p>`; CY.beep("bad"); return; }
+    const results = L.tests.map(t => { const r = fire(rules, t); return { t, r, ok: r.action === t[5] }; });
+    const all = results.every(x => x.ok);
+    CY.$("#out").innerHTML = `<div class="tablewrap"><table class="dos"><tr><th>TEST PACKET</th><th>FIRED</th><th>RESULT</th><th>NEEDED</th><th></th></tr>${results.map(x =>
+      `<tr><td>${pktTxt(x.t)}</td><td>${x.r.rule === -1 ? "implicit deny" : "Rule " + (x.r.rule+1)}</td><td class="${x.r.action==="PERMIT"?"hi":"red"}">${x.r.action}</td><td>${x.t[5]}</td><td class="${x.ok?"ok":"bad"}">${x.ok?"✓":"✕"}</td></tr>`).join("")}</table></div>`;
+    if (all) {
+      passed = true; const pts = Math.max(40, 100 - 15 * fails); score += pts; status[li] = 1; CY.$("#sc").textContent = score; map();
+      CY.beep("win");
+      CY.$("#out").innerHTML += `<p class="ok big">ALL TESTS PASSED · +${pts}</p>${nextBtn()}`; bindNext();
+      CY.$$("#acl input,#acl select,#acl button,#add").forEach(e => e.disabled = true);
+    } else {
+      fails++; CY.beep("bad");
+      CY.$("#out").innerHTML += `<p class="bad">${results.filter(x=>!x.ok).length} test(s) failed. Fix your rules and run again (−15).</p>`;
+    }
+  };
+}
+</script>
+</body>
+</html>

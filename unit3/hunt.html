@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23000%22/%3E%3Ctext x=%222%22 y=%2213%22 font-family=%22monospace%22 font-size=%2213%22 fill=%22%233dff6e%22%3E%3E_%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THREAT_HUNT — Unit 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cyber.css">
+<script src="../assets/config.js"></script>
+<script src="../assets/core.js"></script>
+<style>
+  .log{background:#000;border:1px solid var(--g-dark);font-family:var(--mono);font-size:13px;max-height:440px;overflow:auto}
+  .log div{padding:3px 10px 3px 0;cursor:pointer;white-space:pre;border-left:3px solid transparent}
+  .log div:hover{background:rgba(61,255,110,.07)}
+  .log div .num{color:var(--g-dim);display:inline-block;width:3em;text-align:right;margin-right:12px;user-select:none}
+  .log div.flag{background:rgba(255,191,60,.18);border-left-color:var(--amber)}
+  .log div.right{background:rgba(61,255,110,.22);border-left-color:var(--g)}
+  .log div.wrong{background:rgba(255,79,79,.18);border-left-color:var(--red)}
+  .log div.missed{border-left-color:var(--g);outline:1px dashed var(--g)}
+  .opts button{display:block;width:100%;text-align:left}
+  .opts button.pick{background:var(--g);color:#000}
+  .ctx{font-size:16px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>THREAT_HUNT</h1>
+  <p class="dim mt0">9 incidents · 100 pts each. Flag the log line(s) that prove the attack (50) and name the attack (50).</p>
+  <div id="intro" class="win"><div class="title">ANALYST BRIEFING</div>
+    <p class="mt0">You are a SOC analyst. For each incident: <b>click every line that is evidence</b> (it turns amber), pick the attack, then submit.</p>
+    <p>Evidence score = 50 × (evidence lines found ÷ needed) − 10 for each innocent line you flag. Attack score = 50 if correct.</p>
+    <p class="dim small">Tip: look for duplicates, floods, broadcast addresses (.255), unknown devices, odd ports, and anything that breaks the baseline.</p>
+    <button class="btn primary" id="start">OPEN TICKET QUEUE</button>
+  </div>
+  <div id="game" class="hidden">
+    <div class="hud"><span><span class="lbl">TICKET </span><span id="n">1</span>/9</span><span><span class="lbl">SCORE </span><span id="sc">0</span></span></div>
+    <div class="win"><div class="title" id="tt">TICKET</div>
+      <p class="ctx mt0" id="ctx"></p>
+      <p class="dim small mb0" id="src"></p>
+      <div class="log" id="log"></div>
+      <div class="grid g2" style="margin-top:14px">
+        <div class="opts" id="opts"></div>
+        <div><p class="dim mt0">Flagged lines: <span id="fc" class="amber">0</span></p><button class="btn primary" id="sub">SUBMIT FINDINGS</button><div id="fb"></div></div>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+CY.mountChrome({ title: "THREAT_HUNT" });
+const ATTACKS = ["ARP poisoning","MAC flooding","DNS poisoning","Smurf attack","Evil twin","Wireless jamming","Unauthorized network scan","Rogue access point","Connection to known malicious IP / mismatched port","No attack — normal activity"];
+const CASES = [
+ { ctx:"Users on VLAN 10 report that web pages load slowly and HTTPS certificate warnings pop up. The default gateway is 10.10.0.1.",
+   src:"Source: packet capture filtered to ARP · capture-vlan10.pcap",
+   log:[
+    "08:14:02.112  ARP  Who has 10.10.0.1? Tell 10.10.0.23",
+    "08:14:02.113  ARP  Reply 10.10.0.1 is-at 00:1a:2b:00:00:01",
+    "08:14:05.410  ARP  Who has 10.10.0.31? Tell 10.10.0.1",
+    "08:14:05.411  ARP  Reply 10.10.0.31 is-at 3c:52:82:aa:10:31",
+    "08:14:09.000  ARP  Reply 10.10.0.1 is-at 9c:b6:d0:66:6e:ee   (unsolicited)",
+    "08:14:09.001  ARP  Reply 10.10.0.1 is-at 9c:b6:d0:66:6e:ee   (unsolicited)",
+    "08:14:09.002  ARP  Reply 10.10.0.44 is-at 9c:b6:d0:66:6e:ee  (unsolicited)",
+    "08:14:12.551  ARP  Who has 10.10.0.52? Tell 10.10.0.23",
+    "08:14:12.552  ARP  Reply 10.10.0.52 is-at 3c:52:82:aa:10:52"],
+   ev:[4,5,6], ans:"ARP poisoning",
+   ex:"Unsolicited ARP replies claim the gateway's IP (10.10.0.1) is at a new MAC, and the SAME MAC also claims 10.10.0.44 — one MAC for two IPs. Traffic to the gateway now flows through the attacker (on-path). Check the gateway's ARP table; enable dynamic ARP inspection / port security." },
+ { ctx:"The switch in the library closet is sending every frame out of every port. A teacher noticed her laptop receiving other people's traffic.",
+   src:"Source: switch syslog · SW-LIB-02",
+   log:[
+    "09:01:00  %LINK-3-UPDOWN: Interface Gi0/12, changed state to up",
+    "09:01:44  MAC table: 214 / 8192 entries",
+    "09:02:10  %SW_MATM-4-MACFLAP: 00:0c:29:1f:aa:01 learned on Gi0/7",
+    "09:02:10  MAC learn rate on Gi0/7: 3,870 new addresses/sec",
+    "09:02:12  MAC table: 8192 / 8192 entries (FULL)",
+    "09:02:12  %SW-4-TABLE_FULL: flooding unknown unicast to all ports",
+    "09:03:30  %LINK-3-UPDOWN: Interface Gi0/3, changed state to down",
+    "09:04:01  DHCP lease renewed for 10.20.0.15"],
+   ev:[3,4,5], ans:"MAC flooding",
+   ex:"Thousands of new MAC addresses per second from ONE port (Gi0/7) fill the MAC table, so the switch fails open and broadcasts frames everywhere — eavesdropping. Mitigation: port security limiting MACs per port." },
+ { ctx:"The firewall's ICMP counter jumped and the network slowed to a crawl. The internal network is 192.168.1.0/24.",
+   src:"Source: boundary firewall log",
+   log:[
+    "13:20:01  ALLOW  TCP  192.168.1.40:51544 → 142.250.1.1:443",
+    "13:20:03  ALLOW  UDP  192.168.1.40:53022 → 8.8.8.8:53",
+    "13:20:05  ALLOW  ICMP echo-request  45.33.21.9 → 192.168.1.255",
+    "13:20:05  ALLOW  ICMP echo-request  45.33.21.9 → 192.168.1.255",
+    "13:20:05  ALLOW  ICMP echo-request  45.33.21.9 → 192.168.1.255",
+    "13:20:06  ICMP echo-reply x 254 hosts → 45.33.21.9",
+    "13:20:09  ALLOW  TCP  192.168.1.12:49200 → 52.96.0.1:443"],
+   ev:[2,3,4,5], ans:"Smurf attack",
+   ex:"ICMP echo requests arrive addressed to the broadcast address (.255). Their source, 45.33.21.9, is the victim's address, spoofed by the attacker — so all 254 hosts reply to the victim, amplifying the flood (DoS). Block inbound ICMP to the broadcast address." },
+ { ctx:"The marketing team says the company website's visitors fell 80% overnight, but the web server is healthy. A customer says they logged in to a site that “looked exactly like ours”.",
+   src:"Source: DNS resolver audit + web analytics",
+   log:[
+    "Mon 23:00  web sessions/hr: 4,812",
+    "Mon 23:40  dns: record shop.ridgeway.com A 203.0.113.10  TTL 3600",
+    "Tue 00:12  dns: UPDATE from ns-unknown.example (not authoritative)",
+    "Tue 00:12  dns: record shop.ridgeway.com A 198.51.100.66  TTL 86400",
+    "Tue 01:00  web sessions/hr: 912",
+    "Tue 02:00  web sessions/hr: 640",
+    "Tue 02:05  tls: certificate presented for shop.ridgeway.com issuer=\"Unknown CA\""],
+   ev:[2,3,4], ans:"DNS poisoning",
+   ex:"A non-authoritative server injected a new A record pointing the domain at a different IP, and real traffic dropped abruptly — the CED's main clue for DNS poisoning. Users were sent to a credential-harvesting copy (note the certificate mismatch)." },
+ { ctx:"Guests complain that the Wi-Fi asks them to log in again on a strange page. The legitimate guest AP is AP-LOBBY (BSSID 70:3a:0e:11:22:30).",
+   src:"Source: wireless controller scan · AP inventory attached",
+   log:[
+    "SSID              BSSID              CH  SIGNAL  SECURITY  IN-INVENTORY",
+    "Ridgeway-Staff    70:3a:0e:11:22:31  36  -48dBm  WPA3-Ent  yes",
+    "Ridgeway-Guest    70:3a:0e:11:22:30  6   -52dBm  WPA3-SAE  yes",
+    "Ridgeway-Guest    de:ad:be:ef:00:07  6   -39dBm  OPEN      NO",
+    "Ridgeway-Print    70:3a:0e:11:22:32  11  -61dBm  WPA2      yes",
+    "CoffeeShop_Free   5c:0a:5b:77:01:02  1   -80dBm  OPEN      no (neighbour)"],
+   ev:[3], ans:"Evil twin",
+   ex:"Same SSID, different BSSID, not in inventory, open security and a stronger signal — an evil twin luring users. Locate it with signal triangulation and remove it. (The coffee shop network is a normal neighbour.)" },
+ { ctx:"Every laptop and phone in the east wing lost Wi-Fi at 10:05. Wired desktops in the same rooms still work.",
+   src:"Source: spectrum analyzer + controller",
+   log:[
+    "10:00  2.4 GHz noise floor: -95 dBm (baseline -95)",
+    "10:04  clients associated east wing: 63",
+    "10:05  2.4 GHz noise floor: -58 dBm",
+    "10:05  clients associated east wing: 0",
+    "10:06  wired switch SW-EAST: 41 ports up, traffic normal",
+    "10:07  2.4 GHz channel utilization 100% (non-WiFi energy)"],
+   ev:[2,3,5], ans:"Wireless jamming",
+   ex:"The noise floor rose from -95 to -58 dBm with non-Wi-Fi energy filling the channel, and no wireless device can connect while wired devices are fine. That's electromagnetic jamming — a DoS on availability." },
+ { ctx:"A SIEM alert fired for host 10.0.5.77 (a reception PC).",
+   src:"Source: packet capture summary",
+   log:[
+    "11:30:00.01  10.0.5.77 → 10.0.5.1    TCP SYN :22",
+    "11:30:00.02  10.0.5.77 → 10.0.5.1    TCP SYN :80",
+    "11:30:00.03  10.0.5.77 → 10.0.5.2    TCP SYN :22",
+    "11:30:00.04  10.0.5.77 → 10.0.5.2    TCP SYN :3389",
+    "11:30:00.05  10.0.5.77 → 10.0.5.3    TCP SYN :443",
+    "11:30:00.06  10.0.5.77 → 10.0.5.3    TCP SYN :21",
+    "11:30:02.50  10.0.5.20 → 10.0.5.1    TCP 443 established (normal web)",
+    "11:30:03.00  10.0.5.77 → 10.0.5.4..254  TCP SYN :22,80,443,3389 (x1000)"],
+   ev:[0,1,2,3,4,5,7], ans:"Unauthorized network scan",
+   ex:"One internal source fires SYNs at many hosts and common service ports within seconds, with no prior sessions — reconnaissance. The reception PC is probably compromised and mapping the network for lateral movement." },
+ { ctx:"The switch in an empty meeting room shows a new device. Shortly after, a new Wi-Fi network appeared near the car park.",
+   src:"Source: switch log + wireless scan",
+   log:[
+    "14:00:11  %LINK-3-UPDOWN: Interface Fa0/22 (MEETING-RM-3 wall jack), changed state to up",
+    "14:00:12  MAC b8:27:eb:5a:01:99 learned on Fa0/22  vendor=Generic-AP",
+    "14:00:15  DHCP: 10.30.0.199 leased to b8:27:eb:5a:01:99",
+    "14:02:40  wireless scan: SSID \"free-parking-wifi\" BSSID b8:27:eb:5a:01:9a  NOT IN INVENTORY",
+    "14:05:00  DHCP: 10.30.0.200 leased to staff-laptop-12",
+    "14:09:00  backup job completed"],
+   ev:[0,1,3], ans:"Rogue access point",
+   ex:"An access point was plugged into an open wall port, and it broadcasts its own unknown network — giving outsiders wireless access to the LAN that bypasses the firewall. Fix: port security / disable unused ports." },
+ { ctx:"The NGFW flagged an internal workstation for odd outbound traffic.",
+   src:"Source: next-generation firewall application log",
+   log:[
+    "16:00:02  10.0.8.15 → 151.101.1.69:443   app=https-browsing   ALLOW",
+    "16:00:30  10.0.8.15 → 185.220.101.4:443  app=UNKNOWN-TCP (not TLS)  threat-intel: known C2 server",
+    "16:01:30  10.0.8.15 → 185.220.101.4:443  app=UNKNOWN-TCP (not TLS)  bytes_out=2.1MB",
+    "16:02:30  10.0.8.15 → 185.220.101.4:443  app=UNKNOWN-TCP (not TLS)  every 60s",
+    "16:05:00  10.0.8.15 → 10.0.0.10:53       app=dns   ALLOW",
+    "16:06:00  10.0.8.21 → 52.96.0.1:443      app=office365  ALLOW"],
+   ev:[1,2,3], ans:"Connection to known malicious IP / mismatched port",
+   ex:"Traffic on port 443 that isn't actually HTTPS (mismatched port-application) going to an IP that threat intelligence lists as a command-and-control server, every 60 seconds. Only a next-generation firewall (application identity + payload inspection) can catch this." }
+];
+
+let run = [], i = 0, score = 0, flags = new Set(), pick = null, done = false;
+CY.$("#start").onclick = async () => { await CY.ensurePlayer(); run = CY.shuffle(CASES); i = 0; score = 0; CY.$("#intro").classList.add("hidden"); CY.$("#game").classList.remove("hidden"); load(); };
+function load(){
+  const c = run[i]; flags = new Set(); pick = null; done = false;
+  CY.$("#n").textContent = i+1; CY.$("#sc").textContent = score; CY.$("#tt").textContent = `TICKET #${4000 + i*7} · ${i+1} OF ${run.length}`;
+  CY.$("#ctx").textContent = c.ctx; CY.$("#src").textContent = c.src;
+  CY.$("#log").innerHTML = c.log.map((l,k) => `<div data-k="${k}"><span class="num">${k+1}</span>${CY.esc(l)}</div>`).join("");
+  CY.$$("#log div").forEach(d => d.onclick = () => { if (done) return; const k = +d.dataset.k; flags.has(k) ? flags.delete(k) : flags.add(k); d.classList.toggle("flag"); CY.$("#fc").textContent = flags.size; CY.beep("key"); });
+  const opts = CY.shuffle(ATTACKS.filter(a => a !== c.ans)).slice(0, 4).concat([c.ans]);
+  CY.$("#opts").innerHTML = `<p class="dim mt0">WHAT IS HAPPENING?</p>` + CY.shuffle(opts).map(a => `<button class="btn">${a}</button>`).join("");
+  CY.$$("#opts button").forEach(b => b.onclick = () => { if (done) return; pick = b.textContent; CY.$$("#opts button").forEach(x => x.classList.toggle("pick", x === b)); CY.beep("key"); });
+  CY.$("#fc").textContent = 0; CY.$("#fb").innerHTML = ""; CY.$("#sub").disabled = false;
+}
+CY.$("#sub").onclick = () => {
+  if (done) return;
+  if (!pick || !flags.size) { CY.$("#fb").innerHTML = `<p class="bad">Flag at least one line AND choose an attack.</p>`; CY.beep("bad"); return; }
+  done = true; CY.$("#sub").disabled = true;
+  const c = run[i]; const ev = new Set(c.ev);
+  let found = 0, wrong = 0;
+  CY.$$("#log div").forEach(d => {
+    const k = +d.dataset.k; d.classList.remove("flag");
+    if (flags.has(k) && ev.has(k)) { d.classList.add("right"); found++; }
+    else if (flags.has(k)) { d.classList.add("wrong"); wrong++; }
+    else if (ev.has(k)) d.classList.add("missed");
+  });
+  const evPts = Math.max(0, Math.round(50 * found / ev.size) - 10 * wrong);
+  const atkOk = pick === c.ans; const pts = evPts + (atkOk ? 50 : 0);
+  score += pts; CY.$("#sc").textContent = score; CY.beep(pts >= 80 ? "ok" : "bad");
+  CY.$$("#opts button").forEach(b => { if (b.textContent === c.ans) b.classList.add("primary"); });
+  CY.$("#fb").innerHTML = `<p class="${atkOk ? "ok" : "bad"}">${atkOk ? "✓" : "✕"} Attack: <b>${c.ans}</b> (${atkOk ? "+50" : "0"})</p>
+    <p>Evidence: ${found}/${ev.size} found${wrong ? `, ${wrong} false flag(s)` : ""} → +${evPts}</p>
+    <p class="small"><span class="ok">green</span> = correct flag · <span class="bad">red</span> = innocent line · dashed = evidence you missed</p>
+    <div class="note">${c.ex}</div><button class="btn primary" id="nx">${i === run.length-1 ? "CLOSE QUEUE ▸" : "NEXT TICKET ▸"}</button>`;
+  CY.$("#nx").onclick = () => { i++; if (i < run.length) load(); else CY.gameOver("hunt", score, { again: () => location.reload() }); };
+};
+</script>
+</body>
+</html>

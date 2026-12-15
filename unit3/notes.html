@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23000%22/%3E%3Ctext x=%222%22 y=%2213%22 font-family=%22monospace%22 font-size=%2213%22 fill=%22%233dff6e%22%3E%3E_%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MANUAL.TXT — Unit 3 Study Notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cyber.css">
+<script src="../assets/config.js"></script>
+<script src="../assets/core.js"></script>
+<style>
+  .sec{display:none}.sec.on{display:block}
+  .chk label{display:flex;gap:10px;color:var(--g);cursor:pointer;margin:.35em 0}
+  .chk input{accent-color:#3dff6e;width:18px;height:18px;flex:none;margin-top:3px}
+  .diagram{font-family:var(--mono);white-space:pre;font-size:13px;line-height:1.25;overflow-x:auto;background:#000;border:1px solid var(--g-dark);padding:12px}
+  .lo{font-family:var(--dos);font-size:19px;color:var(--amber)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>MANUAL.TXT</h1>
+  <p class="dim mt0">Unit 3: Securing Networks · Built from the AP CED (Topics 3.1–3.5) and the CodeHS glossary.</p>
+  <div class="tabs" id="tabs">
+    <button data-s="s1" class="on">3.1 ATTACKS</button>
+    <button data-s="s2">3.2 POLICIES+WIFI</button>
+    <button data-s="s3">3.3 SEGMENTATION</button>
+    <button data-s="s4">3.4 FIREWALLS</button>
+    <button data-s="s5">3.5 DETECTION</button>
+    <button data-s="s6">QUIZ CHECKLIST</button>
+  </div>
+
+<!-- ===================== 3.1 ===================== -->
+<section class="sec on" id="s1">
+  <h2>3.1 Network Vulnerabilities &amp; Attacks</h2>
+  <p class="lo">LO 3.1.A identify attacks · 3.1.B explain exploitation · 3.1.C assess + document risk</p>
+
+  <div class="win"><div class="title">THE ATTACK FILES</div>
+  <div class="tablewrap"><table class="dos">
+    <tr><th>Attack</th><th>What the adversary does</th><th>Category</th><th>CIA hit</th><th>How you spot it (3.5.E)</th></tr>
+    <tr><td class="hi">ARP poisoning</td><td>Sends fake (unsolicited) ARP replies so the gateway/hosts link a victim's IP — usually the default gateway's — to the <b>attacker's MAC</b>. Traffic now flows through the attacker. Faking a MAC = <b>MAC spoofing</b>.</td><td>On-path (man-in-the-middle)</td><td>C, I</td><td>Unusual ARP messages, <b>duplicate MAC</b> for different IPs, check the gateway's ARP table.</td></tr>
+    <tr><td class="hi">MAC flooding</td><td>Sends a switch thousands of frames, each with a different fake MAC, until the <b>MAC address table is full</b>. The switch "fails open" and broadcasts every frame to every port.</td><td>Eavesdropping / sniffing</td><td>C</td><td>Sudden surge of frames with new MACs, often from <b>one port</b>; check the switch's MAC table.</td></tr>
+    <tr><td class="hi">DNS poisoning</td><td>Pretends to be an authoritative name server and plants a fake DNS record, so a correct domain resolves to the <b>attacker's IP</b> (a look-alike site).</td><td>Credential harvesting</td><td>C, I</td><td>Hard to detect. Clue: a site's traffic drops suddenly for no reason → examine DNS records. Users land on a different IP / certificate mismatch.</td></tr>
+    <tr><td class="hi">Smurf attack</td><td>Sends ICMP echo requests (pings) to the network's <b>broadcast address</b> with the <b>victim's address spoofed</b> as the source. Every host replies to the victim → amplified flood.</td><td>DoS (many attackers = DDoS)</td><td>A</td><td>Sudden increase in ICMP requests sent to the broadcast address (e.g. x.x.x.255).</td></tr>
+    <tr><td class="hi">Evil twin</td><td>Sets up a rogue access point broadcasting the <b>same SSID</b> as the real network to lure users.</td><td>On-path / rogue AP</td><td>C, I</td><td>Scan for suspicious or duplicate SSIDs; unknown BSSID not in inventory; locate it with <b>signal triangulation</b>.</td></tr>
+    <tr><td class="hi">Wireless jamming</td><td>Floods the radio band with electromagnetic noise so devices can't connect.</td><td>DoS</td><td>A</td><td>No wireless device in one area can connect (wired is fine); spectrum scan shows high EM noise.</td></tr>
+    <tr><td class="hi">Rogue access point</td><td>Plugs an unauthorized WAP into an <b>open network port</b> → wireless access to the LAN that bypasses the firewall.</td><td>Unauthorized access</td><td>C, I, A</td><td>Unknown device on a switch port; unknown SSID/BSSID.</td></tr>
+    <tr><td class="hi">Network scan</td><td>Probes many hosts and ports to map the network (reconnaissance).</td><td>Recon</td><td>—</td><td>Many SYNs from one source to many IPs/ports in seconds.</td></tr>
+  </table></div>
+  <div class="note amber"><b>Memory trick:</b> <span class="hi">ARP</span> lies about <i>who has an IP</i> · <span class="hi">MAC flood</span> overflows <i>the switch table</i> · <span class="hi">DNS</span> lies about <i>where a name points</i> · <span class="hi">Smurf</span> abuses <i>the broadcast address</i>.</div>
+  </div>
+
+  <div class="win alt"><div class="title">HOW ADVERSARIES EXPLOIT NETWORKS (3.1.B)</div>
+  <p class="mt0">▸ Send malicious traffic in to <b>flood</b> it (DoS), <b>map</b> the internal structure, or <b>spoof</b> a legitimate device — easiest when there's no firewall or a badly configured one.<br>
+  ▸ After compromising one device, they <b>move laterally</b> to others on the LAN.<br>
+  ▸ Plugging into a data port → LAN access unless <b>port security</b> is on (then DoS, MAC flooding, MAC spoofing).<br>
+  ▸ Standing <b>outside the building</b> they can pick up signals and <b>beacon frames</b> → info gathering, eavesdropping, cryptographic attacks.<br>
+  ▸ Joining networks that <b>don't authenticate</b> users/devices.<br>
+  ▸ Breaking weak <b>wireless encryption</b> to intercept data.</p>
+  </div>
+
+  <div class="win alt"><div class="title">RISK = LIKELIHOOD × IMPACT (3.1.C)</div>
+  <p class="mt0">Likelihood drops when an exploit needs <b>advanced skill</b> or <b>sustained effort</b>. Impact rises with how much an attacker can capture, spoof, or disrupt. Automated <b>vulnerability scanners</b> report detected vulnerabilities, their severity, and mitigation recommendations.</p>
+  <div class="tablewrap"><table class="dos">
+    <tr><th>Level</th><th>Meaning</th><th>Example</th></tr>
+    <tr><td class="red">HIGH</td><td>Easy to exploit <i>and</i> big impact: capture traffic, spoof devices, launch DoS.</td><td>A single flat internal network, reachable through Wi-Fi with weak encryption, that hosts a proprietary web app server.</td></tr>
+    <tr><td class="amber">MODERATE</td><td>Lets an attacker <b>gain information</b> about systems/devices; or real impact but needs significant effort.</td><td>External firewall doesn't block external ICMP traffic.</td></tr>
+    <tr><td class="hi">LOW</td><td>Hard to exploit and minimal impact.</td><td>Access points broadcast beacon frames (SSID + encryption protocol).</td></tr>
+  </table></div>
+  <div class="note">On the quiz, <b>justify</b> the level with both halves: "Likelihood is ___ because ___; impact is ___ because ___; so risk is ___." Watch for answers that say "always critical" — risk is never automatic.</div>
+  </div>
+</section>
+
+<!-- ===================== 3.2 ===================== -->
+<section class="sec" id="s2">
+  <h2>3.2 Managerial Controls &amp; Wireless Security</h2>
+  <p class="lo">LO 3.2.A identify managerial controls · 3.2.B configure wireless security</p>
+  <p>A <b>managerial control</b> is a policy: a documented minimum standard that applies to every device, every time, no matter who sets it up.</p>
+  <div class="grid g2">
+    <div class="win alt"><div class="title">ROUTER POLICY</div>
+      ▸ Ban local user accounts — logins use an approved <b>authentication server</b><br>
+      ▸ Disable unnecessary services (e.g. <b>Telnet</b> sends passwords in plain text)<br>
+      ▸ Require a <b>firewall</b> (can be a separate device)</div>
+    <div class="win alt"><div class="title">SWITCH POLICY</div>
+      ▸ Ban local user accounts — approved authentication server<br>
+      ▸ Require <b>port security</b> (limit which / how many MACs per port)<br>
+      ▸ Use <b>MAC filtering</b></div>
+    <div class="win alt"><div class="title">VPN POLICY</div>
+      ▸ List of <b>roles</b> allowed to use the VPN<br>
+      ▸ Authentication requirements: <b>public/private key</b> or <b>MFA</b><br>
+      ▸ <b>No split tunneling</b> → full tunneling: every packet goes through the encrypted tunnel and the organization's controls</div>
+    <div class="win alt"><div class="title">WIRELESS POLICY</div>
+      ▸ Users authenticate with <b>EAP</b> via an approved auth server (verifies <i>users</i>, not just devices)<br>
+      ▸ All traffic encrypted with <b>AES</b> at a minimum key length<br>
+      ▸ <b>Disable beacon frames</b> on WAPs</div>
+  </div>
+  <div class="win"><div class="title">CONFIGURING A WIRELESS NETWORK (3.2.B)</div>
+  <div class="tablewrap"><table class="dos">
+    <tr><th>Setting</th><th>What it does</th><th>Limitation</th></tr>
+    <tr><td>Disable beacon frames</td><td>AP stops advertising its SSID → harder to find and learn its properties</td><td>Determined attackers can still discover it</td></tr>
+    <tr><td>Control signal direction + strength (transmit power)</td><td>Signal stays inside the physical space</td><td>Doesn't stop someone already inside</td></tr>
+    <tr><td>Strong encryption — <b>WPA3</b></td><td>Captured frames can't be read. <span class="red">WEP, WPS and original WPA are insecure.</span></td><td>—</td></tr>
+    <tr><td>MAC filtering</td><td>Only approved hardware addresses can join</td><td>MAC addresses can be <b>spoofed</b> — still worth it as one extra layer (defense in depth)</td></tr>
+    <tr><td>Require user authentication (EAP)</td><td>Each <b>user</b> must prove identity before access</td><td>Needs an auth server</td></tr>
+  </table></div>
+  </div>
+</section>
+
+<!-- ===================== 3.3 ===================== -->
+<section class="sec" id="s3">
+  <h2>3.3 Segmentation</h2>
+  <p class="lo">LO 3.3.A identify segmentation techniques · 3.3.B explain why it increases security</p>
+  <p><b>Network segmentation</b> = dividing a network into smaller, isolated segments (subnets).</p>
+  <div class="grid g3">
+    <div class="win alt"><div class="title">SCREENED SUBNET / DMZ</div>A zone made with firewall rules, sitting <b>between the internet and the internal network</b>. Lower security than the inside; holds <b>public-facing</b> servers (web, email). A second, stricter firewall guards the LAN behind it.</div>
+    <div class="win alt"><div class="title">SUBNETTING</div>Splits by <b>IP address range</b> (e.g. 10.0.1.0/24 vs 10.0.2.0/24). If one device is compromised, the breach is contained and fewer devices are exposed. Routers/firewalls can apply <b>different policies</b> to each subnet.</div>
+    <div class="win alt"><div class="title">VLAN</div>Created on <b>switches</b>: <b>logically</b> separates devices that are physically plugged into the same switch. Traffic between VLANs must cross a controlled boundary. A VLAN does <i>not</i> encrypt anything.</div>
+  </div>
+<div class="diagram">  INTERNET
+     │
+ ┌───┴────┐        ┌──────────── SCREENED SUBNET (DMZ) ───────────┐
+ │FIREWALL│────────│  web server · public booking app · mail        │
+ │   A    │        └───────────────────────┬───────────────────────┘
+ └────────┘                            ┌───┴────┐
+                                       │FIREWALL│  stricter rules
+                                       │   B    │
+                                       └───┬────┘
+                     ┌─────────────────────┼──────────────────────┐
+               [ VLAN 10 staff ]    [ VLAN 20 records ]    [ VLAN 30 guest Wi-Fi ]</div>
+  <div class="win alt"><div class="title">WHY SEGMENT? (3.3.B)</div>
+  ▸ <b>Isolates traffic</b> — an attack on one subnet can't directly reach devices on another.<br>
+  ▸ Limits <b>lateral movement</b> — a compromised guest laptop can't reach patient records.<br>
+  ▸ Lets you apply <b>different policies</b> → high-security and low-security zones.<br>
+  ▸ It's <b>defense in depth</b> inside the network layer.<br>
+  ▸ Bonus fact: <b>port security</b> on a switch prevents MAC flooding by limiting how many addresses one port can use.</div>
+</section>
+
+<!-- ===================== 3.4 ===================== -->
+<section class="sec" id="s4">
+  <h2>3.4 Firewalls</h2>
+  <p class="lo">LO 3.4.A types · 3.4.B ACLs · 3.4.C placement · 3.4.D configuration</p>
+  <div class="tablewrap"><table class="dos">
+    <tr><th>Type</th><th>Looks at</th><th>Can do</th><th>Picture it as…</th></tr>
+    <tr><td class="hi">Stateless</td><td>Packet <b>headers</b> only: IPs, ports, protocol — each packet alone</td><td>Fast, simple filtering</td><td>A guard reading only the envelope</td></tr>
+    <tr><td class="hi">Stateful</td><td>Headers <b>+ connection state</b> (state table)</td><td>Knows if a packet belongs to a legitimately established connection; drops unsolicited ones</td><td>A guard with a visitor log</td></tr>
+    <tr><td class="hi">Next-gen (NGFW)</td><td>Everything above <b>+ payload</b></td><td>Deep packet inspection, intrusion prevention, <b>filter by application</b> (catches malware disguised as a web app)</td><td>A guard who opens the package</td></tr>
+  </table></div>
+  <div class="win"><div class="title">ACCESS CONTROL LISTS</div>
+  <p class="mt0">An <b>ACL</b> is the ordered rule list a network administrator writes. Each rule names a <b>direction</b> (inbound/outbound), the <b>criteria</b> (source/destination IP, port, protocol, service, application) and an <b>action</b> (permit/deny).</p>
+  <p><span class="inv">RULE 1</span> Rules are checked <b>top → bottom</b>. The <b>first match fires</b> and checking stops.<br>
+  <span class="inv">RULE 2</span> No match? The <b>implicit deny</b> at the end blocks it.<br>
+  <span class="inv">RULE 3</span> Order matters. A broad rule above a specific one <b>shadows</b> it (the lower rule never fires). Put specific rules first.</p>
+<pre class="term">Rule 1: ALLOW inbound TCP port 22 from ALL      → SSH gets in
+Rule 2: DENY  inbound TCP ALL     from ALL      → all other TCP blocked
+<span class="amber">Swap them and Rule 2 matches first → even SSH is blocked.</span></pre>
+  <p><b>CIDR quick read:</b> <code>/24</code> locks the first three numbers: <code>192.168.1.0/24</code> = 192.168.1.0 – 192.168.1.255. <code>/32</code> = exactly one host. <code>/16</code> locks the first two.</p>
+  <p><b>Common ports:</b> 20/21 FTP · 22 SSH · 23 Telnet · 25 SMTP · 53 DNS · 80 HTTP · 443 HTTPS · 445 SMB · 1433 MS-SQL · 3306 MySQL · 3389 RDP</p>
+  </div>
+  <div class="win alt"><div class="title">PLACEMENT (3.4.C)</div>
+  ▸ <b>Every segment</b> should have a firewall controlling data in and out.<br>
+  ▸ Segments have different needs → each firewall's security level is set <b>independently</b>.<br>
+  ▸ <b>Every point where data enters or leaves</b> (ingress/egress) between the internal network and the internet needs a firewall. A branch office link with no firewall = an unguarded door that bypasses HQ's rules.<br>
+  ▸ One boundary firewall with no internal firewalls → an attacker who gets into one segment can move freely to the others.</div>
+</section>
+
+<!-- ===================== 3.5 ===================== -->
+<section class="sec" id="s5">
+  <h2>3.5 Detecting Network Attacks</h2>
+  <p class="lo">LO 3.5.A tools · 3.5.B AI · 3.5.C choose a method · 3.5.D evaluate impact · 3.5.E read logs</p>
+  <div class="grid g3">
+    <div class="win alt"><div class="title">NIDS</div>Analyzes network data and <b>raises an alert</b>. Detects only — doesn't stop the attack.</div>
+    <div class="win alt"><div class="title">NIPS</div>Detects like a NIDS <b>and acts</b>: closes ports, blocks IPs/MACs, rejects protocols, drops matching packets. Both detective and corrective.</div>
+    <div class="win alt"><div class="title">SIEM</div>Collects logs from <b>many sources</b> (firewalls, NIDS/NIPS, devices, apps) and <b>correlates</b> them to find patterns one tool would miss. Analysts follow <b>SOPs</b> to resolve or escalate.</div>
+  </div>
+  <div class="win"><div class="title">AI IN THREAT DETECTION (3.5.B)</div>
+  <p class="mt0">Networks log millions of events a day — too many for humans. AI models classify patterns as malicious or normal and give a <b>probability</b> (confidence score), not yes/no. The organization picks a <b>threshold</b>:</p>
+  <div class="tablewrap"><table class="dos"><tr><th>Threshold</th><th>Result</th></tr>
+  <tr><td>Too <b>high</b></td><td>Fewer alerts and fewer false positives, but <span class="red">real attacks may go undetected</span> (false negatives).</td></tr>
+  <tr><td>Too <b>low</b></td><td>Catches more, but the team drowns in <span class="amber">false alerts</span> → alert fatigue.</td></tr></table></div>
+  </div>
+  <div class="win"><div class="title">CHOOSING A DETECTION METHOD (3.5.C + 3.5.D)</div>
+  <div class="tablewrap"><table class="dos">
+    <tr><th></th><th>Signature-based</th><th>Anomaly-based</th><th>Hybrid</th></tr>
+    <tr><td>Compares traffic to</td><td>Database of known IoCs (signatures) — must be kept updated</td><td>A <b>baseline</b> of normal activity recorded on uncompromised systems</td><td>Both</td></tr>
+    <tr><td>Best when</td><td><b>High traffic volume</b>; known attacks</td><td><b>Consistent, predictable traffic</b>; <b>novel attacks</b> likely and hybrid is too expensive</td><td><b>Sensitive / critical</b> networks</td></tr>
+    <tr><td>Speed</td><td class="hi">Fastest</td><td>Slower</td><td>—</td></tr>
+    <tr><td>Cost</td><td class="hi">Lowest</td><td>Needs more expensive hardware</td><td class="red">Most expensive</td></tr>
+    <tr><td>False positives</td><td class="hi">Almost none</td><td class="amber">Higher</td><td class="amber">Higher, and more alerts</td></tr>
+    <tr><td>False negatives</td><td class="red">Easier to bypass; can't detect new attacks</td><td>Harder to bypass</td><td>Hardest to bypass</td></tr>
+  </table></div>
+  <p><b>Four criteria:</b> traffic volume · traffic consistency · network sensitivity · likelihood of novel attacks. <b>Four impact factors:</b> speed · cost · false positive rate · false negative rate.</p>
+  <p><b>False positive</b> = benign flagged as attack (wastes time, causes <b>alert fatigue</b>). <b>False negative</b> = real attack missed (loss, harm, disruption).</p>
+  </div>
+  <div class="win alt"><div class="title">NETWORK-BASED IoCs (3.5.E.7)</div>
+  Found in traffic and packet captures: source/destination IPs, ports, protocols.<br>
+  ▸ Connections to <b>known malicious IPs</b><br>▸ <b>Unauthorized network scans</b><br>▸ Unusual <b>spikes or slowdowns</b> in traffic<br>▸ <b>Mismatched port-application</b> traffic (e.g. something that isn't web traffic using port 443)</div>
+</section>
+
+<!-- ===================== CHECKLIST ===================== -->
+<section class="sec" id="s6">
+  <h2>QUIZ READINESS CHECKLIST</h2>
+  <p class="dim">Tick what you can do <b>without notes</b>. Your ticks are saved in this browser.</p>
+  <div class="win chk" id="chk"><div class="title">CAN YOU…</div></div>
+  <p id="chkScore" class="amber big"></p>
+</section>
+</main>
+<script>
+CY.mountChrome({ title: "MANUAL.TXT" });
+const tabs = CY.$$("#tabs button");
+tabs.forEach(b => b.onclick = () => {
+  tabs.forEach(x => x.classList.toggle("on", x === b));
+  CY.$$(".sec").forEach(s => s.classList.toggle("on", s.id === b.dataset.s));
+  CY.beep("key"); history.replaceState(null, "", "#" + b.dataset.s);
+});
+if (location.hash) { const t = tabs.find(b => "#" + b.dataset.s === location.hash); if (t) t.click(); }
+const ITEMS = [
+  "Tell ARP poisoning, MAC flooding, DNS poisoning and smurf apart from a short description of evidence",
+  "Explain what an attacker gains from an on-path position vs. from a switch failing open",
+  "Spot an evil twin (same SSID, unknown BSSID) and a jamming attack (high noise floor, wired fine) from logs",
+  "Rate a vulnerability Low / Moderate / High and justify it with likelihood AND impact",
+  "Name the setting that hides an SSID, the one that verifies users (not devices), and the strongest Wi-Fi encryption",
+  "Explain why MAC filtering is still worth using even though MACs can be spoofed",
+  "Say what split tunneling is and why a VPN policy prohibits it",
+  "Describe port security and which attack it prevents",
+  "Explain what a screened subnet (DMZ), a subnet and a VLAN each do",
+  "Explain how segmentation stops a compromised guest device from reaching sensitive servers",
+  "Compare stateless, stateful and next-generation firewalls",
+  "Trace a packet through an ACL: first match wins, implicit deny at the end",
+  "Write a firewall rule (direction, source, destination, port, protocol, action) from a requirement",
+  "Find the unguarded entry point or missing internal firewall in a network diagram",
+  "Tell NIDS, NIPS and SIEM apart by what they do",
+  "Explain the trade-off of raising or lowering an AI alert threshold",
+  "Choose signature, anomaly or hybrid detection for a given network and defend the choice",
+  "Recognize an unauthorized network scan in a packet capture"
+];
+const done = CY.LS.get("cy_chk3", {});
+const box = CY.$("#chk");
+ITEMS.forEach((t, i) => {
+  const l = CY.el("label", {}, `<input type="checkbox" ${done[i] ? "checked" : ""}><span>${t}</span>`);
+  l.querySelector("input").onchange = e => { done[i] = e.target.checked; CY.LS.set("cy_chk3", done); paint(); CY.beep(e.target.checked ? "ok" : "key"); };
+  box.appendChild(l);
+});
+function paint(){ const n = Object.values(done).filter(Boolean).length; CY.$("#chkScore").textContent = `READINESS: ${n}/${ITEMS.length}  ${"█".repeat(n)}${"░".repeat(ITEMS.length-n)}`; }
+paint();
+</script>
+</body>
+</html>

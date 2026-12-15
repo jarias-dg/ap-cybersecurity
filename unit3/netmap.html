@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23000%22/%3E%3Ctext x=%222%22 y=%2213%22 font-family=%22monospace%22 font-size=%2213%22 fill=%22%233dff6e%22%3E%3E_%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NETMAP — Unit 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cyber.css">
+<script src="../assets/config.js"></script>
+<script src="../assets/core.js"></script>
+<style>
+  .layout{display:grid;grid-template-columns:230px 1fr;gap:18px}
+  @media (max-width:760px){.layout{grid-template-columns:1fr}}
+  .palette .tok{display:block;width:100%;margin:5px 0;text-align:left;font-family:var(--dos);font-size:20px;background:#000;color:var(--g);border:1px solid var(--g-dim);padding:4px 10px;cursor:grab}
+  .palette .tok.sel{background:var(--g);color:#000}
+  .palette .tok small{display:block;font-family:var(--mono);font-size:11px;color:var(--g-dim)}
+  .palette .tok.sel small{color:#000}
+  .dia{display:flex;flex-direction:column;align-items:center;gap:0;padding:10px 0}
+  .lvl{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;width:100%}
+  .wire{width:2px;height:22px;background:var(--g-dim);box-shadow:var(--glow)}
+  .node,.slot{min-width:150px;padding:8px 12px;text-align:center;font-family:var(--dos);font-size:20px;line-height:1.1}
+  .node{border:1px solid var(--g);color:var(--g-hi);background:#000}
+  .node small,.slot small{display:block;font-family:var(--mono);font-size:11px;color:var(--g-dim)}
+  .zone{border:1px dashed var(--g-dim);padding:12px;margin:0;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:200px}
+  .zone>.zl{font-family:var(--dos);font-size:18px;color:var(--amber)}
+  .slot{border:2px dashed var(--amber);color:var(--amber);cursor:pointer;background:rgba(255,191,60,.04)}
+  .slot.filled{border-style:solid;border-color:var(--g);color:#000;background:var(--g);text-shadow:none}
+  .slot.filled small{color:#000}
+  .slot.over{background:rgba(255,191,60,.25)}
+  .slot.ok{outline:3px solid var(--g-hi);outline-offset:3px}
+  .slot.no{border-color:var(--red);background:var(--red);color:#000}
+  .fbl li{margin:6px 0}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>NETMAP</h1>
+  <p class="dim mt0">4 networks to secure · 100 pts each. Pick a component on the left, then click a dashed <span class="amber">[ ? ]</span> slot to place it. (Drag and drop works too.) Some components are decoys.</p>
+  <div id="intro" class="win"><div class="title">DESIGN RULES</div>
+    <p class="mt0">▸ Every point where the internal network meets the internet needs a firewall.<br>▸ Every segment should have its own firewall.<br>▸ Public-facing servers go in a screened subnet (DMZ), not on the internal LAN.<br>▸ Need to <b>alert</b>? NIDS. Need to <b>stop it in real time</b>? NIPS. Need to <b>correlate many logs</b>? SIEM.</p>
+    <p class="dim small">Your score for each map is the share of slots correct on your FIRST check. You can then fix it to see every explanation.</p>
+    <button class="btn primary" id="start">OPEN NETMAP</button>
+  </div>
+  <div id="game" class="hidden">
+    <div class="hud"><span><span class="lbl">MAP </span><span id="n">1</span>/4</span><span><span class="lbl">SCORE </span><span id="sc">0</span></span></div>
+    <div class="win"><div class="title" id="tt">MAP</div>
+      <p class="mt0" id="brief"></p>
+      <div class="layout">
+        <div class="palette" id="pal"></div>
+        <div><div class="dia" id="dia"></div></div>
+      </div>
+      <div class="center"><button class="btn primary" id="chk">CHECK DESIGN</button></div>
+      <div id="fb"></div>
+    </div>
+  </div>
+</main>
+<script>
+CY.mountChrome({ title: "NETMAP" });
+const TOK = {
+  FW:   ["FIREWALL","filters traffic by ACL"],
+  WEB:  ["WEB APP SERVER","public booking / payments"],
+  REC:  ["RECORDS SERVER","confidential patient files"],
+  NIDS: ["NIDS","detects + alerts"],
+  NIPS: ["NIPS","detects + blocks"],
+  SIEM: ["SIEM","correlates many logs"],
+  WAP:  ["SECURE WAP","WPA3 · EAP · low power · no beacon"],
+  OWAP: ["OPEN WAP","no password, full power"],
+  VPN:  ["VPN GATEWAY","encrypted site-to-site tunnel"],
+  SCAN: ["WIRELESS SCANNER","finds rogue / look-alike SSIDs"],
+  HUB:  ["HUB","repeats every frame to every port"]
+};
+// diagram spec: array of levels; each level = array of items: {n:"label",s:"sub"} node | {slot:id} | {zone:"label", items:[...]}
+const MAPS = [
+ { name:"ADAMS COUNTY HOSPITAL", brief:"The hospital runs a public web app (patients book appointments and pay bills) and an internal file server with patient records. Place two firewalls and the two servers so the public can use the app but nobody outside can reach the records.",
+   pal:["FW","WEB","REC","NIDS","OWAP","HUB"],
+   dia:[[{n:"☁ INTERNET",s:"untrusted"}],[{slot:"a"}],[{zone:"SCREENED SUBNET (DMZ)",items:[{slot:"b"}]}],[{slot:"c"}],[{zone:"INTERNAL LAN",items:[{slot:"d"},{n:"STAFF PCs",s:"192.168.1.0/24"}]}]],
+   ans:{a:["FW"],b:["WEB"],c:["FW"],d:["REC"]},
+   why:{a:"Firewall A is the boundary firewall: every point where the network meets the internet needs one. It lets HTTPS reach the web app and blocks the rest.",
+        b:"Public-facing servers belong in the screened subnet — reachable from outside, but separated from the internal LAN.",
+        c:"Firewall B sits between the DMZ and the LAN with stricter rules (e.g. only staff → records on SMB). If the web server is compromised, the attacker still faces a second wall.",
+        d:"Confidential records stay on the internal, higher-security zone, never in the DMZ."} },
+ { name:"SUBMARINE NETWORK", brief:"A naval submarine has three LANs: weapons systems, official naval operations, and crew recreation. Each needs a different level of security. The crew LAN must never be able to reach weapons systems.",
+   pal:["FW","NIPS","NIDS","SIEM","HUB","OWAP"],
+   dia:[[{n:"CORE ROUTER",s:"connects the three LANs"},{slot:"log"}],[{slot:"fw1"},{slot:"fw2"},{slot:"fw3"}],[{zone:"WEAPONS LAN",items:[{slot:"ips"},{n:"FIRE CONTROL",s:"critical"}]},{zone:"NAVAL OPS LAN",items:[{n:"OPS SERVERS",s:"secret"}]},{zone:"CREW LAN",items:[{n:"CREW TABLETS",s:"recreation"}]}]],
+   ans:{log:["SIEM"],fw1:["FW"],fw2:["FW"],fw3:["FW"],ips:["NIPS"]},
+   why:{log:"A SIEM collects and correlates logs from all three LANs so analysts see patterns a single sensor would miss.",
+        fw1:"Every segment gets its own firewall. The weapons LAN's firewall can be set much stricter than the others.",
+        fw2:"The naval ops segment needs its own firewall, configured independently for its security level.",
+        fw3:"The crew LAN is the least trusted; its firewall must deny any traffic toward the weapons and ops LANs (stops lateral movement).",
+        ips:"On a critical segment you want attacks halted in real time: a NIPS can block IPs, close ports or reject protocols. A NIDS would only alert."} },
+ { name:"HARBOR LOGISTICS — HQ + BRANCH", brief:"HQ has a boundary firewall. The new branch office has its OWN internet link. HQ's internal network has a workstation segment and a records server segment, plus a public website.",
+   pal:["FW","VPN","WEB","NIDS","HUB","OWAP"],
+   dia:[[{n:"☁ INTERNET",s:""}],[{zone:"HQ",items:[{n:"BOUNDARY FIREWALL",s:"already installed"},{slot:"dmz"},{slot:"int"},{n:"WORKSTATIONS ⇄ RECORDS SERVER",s:"two internal segments"}]},{zone:"BRANCH OFFICE",items:[{slot:"br"},{slot:"vpn"},{n:"BRANCH PCs",s:""}]}]],
+   ans:{dmz:["WEB"],int:["FW"],br:["FW"],vpn:["VPN"]},
+   why:{dmz:"The public website belongs in the screened subnet behind the boundary firewall — not inside with the records.",
+        int:"With only a boundary firewall, an attacker who reaches one internal segment can move freely to the others. An internal firewall between workstations and records stops that.",
+        br:"The branch's own internet link is an unguarded entry point that bypasses every HQ rule. Each point of ingress/egress needs a firewall.",
+        vpn:"Traffic between branch and HQ crosses the public internet, so it should travel through an encrypted VPN tunnel."} },
+ { name:"EMERGENCY SHELTER WI-FI", brief:"After a natural disaster, you're setting up Wi-Fi in a school gym used as a shelter. A satellite link provides the internet. The network must be safe to use, and you must detect malicious activity that could harm security or performance.",
+   pal:["FW","WAP","OWAP","NIDS","SCAN","HUB","SIEM"],
+   dia:[[{n:"🛰 SATELLITE LINK",s:"internet"}],[{slot:"fw"}],[{slot:"det"}],[{slot:"ap"},{slot:"scan"}],[{n:"SHELTER USERS",s:"phones · laptops"}]],
+   ans:{fw:["FW"],det:["NIDS","NIPS"],ap:["WAP"],scan:["SCAN"]},
+   why:{fw:"The satellite link is the network's only ingress/egress point, so it needs a firewall.",
+        det:"The task is to monitor and raise an alert — a NIDS watches all traffic and alerts on signatures or anomalies.",
+        ap:"The secure WAP uses WPA3 encryption, EAP user authentication, reduced transmit power to stay inside the gym, and no beacon broadcasts. The open WAP would let anyone eavesdrop.",
+        scan:"A crowded public shelter is a perfect target for an evil twin. A wireless scanner looks for look-alike SSIDs and unknown BSSIDs."} }
+];
+
+let mi = 0, score = 0, sel = null, place = {}, checked = false;
+CY.$("#start").onclick = async () => { await CY.ensurePlayer(); mi = 0; score = 0; CY.$("#intro").classList.add("hidden"); CY.$("#game").classList.remove("hidden"); load(); };
+function itemHTML(it){
+  if (it.slot) return `<div class="slot" data-slot="${it.slot}">[ ? ]<small>drop here</small></div>`;
+  if (it.zone) return `<div class="zone"><span class="zl">${it.zone}</span>${it.items.map(itemHTML).join("")}</div>`;
+  return `<div class="node">${it.n}${it.s ? `<small>${it.s}</small>` : ""}</div>`;
+}
+function load(){
+  const M = MAPS[mi]; sel = null; place = {}; checked = false;
+  CY.$("#n").textContent = mi+1; CY.$("#sc").textContent = score; CY.$("#tt").textContent = `MAP ${mi+1} · ${M.name}`;
+  CY.$("#brief").textContent = M.brief; CY.$("#fb").innerHTML = ""; CY.$("#chk").textContent = "CHECK DESIGN"; CY.$("#chk").disabled = false; delete CY.$("#chk").dataset.next;
+  CY.$("#pal").innerHTML = `<p class="dim mt0 small">COMPONENTS (unlimited)</p>` + CY.shuffle(M.pal).map(k => `<button class="tok" draggable="true" data-t="${k}">${TOK[k][0]}<small>${TOK[k][1]}</small></button>`).join("");
+  CY.$("#dia").innerHTML = M.dia.map(l => `<div class="lvl">${l.map(itemHTML).join("")}</div>`).join(`<div class="wire"></div>`);
+  CY.$$("#pal .tok").forEach(b => {
+    b.onclick = () => { sel = sel === b.dataset.t ? null : b.dataset.t; CY.$$("#pal .tok").forEach(x => x.classList.toggle("sel", x.dataset.t === sel)); CY.beep("key"); };
+    b.addEventListener("dragstart", e => e.dataTransfer.setData("text/plain", b.dataset.t));
+  });
+  CY.$$("#dia .slot").forEach(s => {
+    s.onclick = () => { if (sel) put(s, sel); else if (place[s.dataset.slot]) put(s, null); };
+    s.addEventListener("dragover", e => { e.preventDefault(); s.classList.add("over"); });
+    s.addEventListener("dragleave", () => s.classList.remove("over"));
+    s.addEventListener("drop", e => { e.preventDefault(); s.classList.remove("over"); put(s, e.dataTransfer.getData("text/plain")); });
+  });
+}
+function put(s, t){
+  const id = s.dataset.slot; s.classList.remove("ok","no");
+  if (t) { place[id] = t; s.classList.add("filled"); s.innerHTML = `${TOK[t][0]}<small>click to remove</small>`; CY.beep("ok"); }
+  else { delete place[id]; s.classList.remove("filled"); s.innerHTML = `[ ? ]<small>drop here</small>`; CY.beep("key"); }
+}
+CY.$("#chk").onclick = () => {
+  const M = MAPS[mi]; const ids = Object.keys(M.ans);
+  if (checked && CY.$("#chk").dataset.next) { mi++; if (mi < MAPS.length) load(); else CY.gameOver("netmap", score, { again: () => location.reload() }); return; }
+  let right = 0;
+  const fb = ids.map(id => {
+    const ok = M.ans[id].includes(place[id]); if (ok) right++;
+    const s = CY.$(`#dia .slot[data-slot="${id}"]`); s.classList.remove("ok","no"); s.classList.add(ok ? "ok" : "no");
+    return `<li class="${ok ? "ok" : "bad"}">${ok ? "✓" : "✕"} <b>${TOK[M.ans[id][0]][0]}</b> — <span style="color:var(--g)">${M.why[id]}</span></li>`;
+  });
+  if (!checked) { const pts = Math.round(100 * right / ids.length); score += pts; CY.$("#sc").textContent = score; checked = true; CY.$("#fb").dataset.pts = pts; }
+  CY.beep(right === ids.length ? "win" : "bad");
+  CY.$("#fb").innerHTML = `<p class="big ${right === ids.length ? "ok" : "amber"}">${right}/${ids.length} correct · first-check score +${CY.$("#fb").dataset.pts}</p><ul class="fbl">${fb.join("")}</ul>${right < ids.length ? `<p class="dim">Fix the red slots and check again to compare, or move on.</p>` : ""}`;
+  CY.$("#chk").textContent = mi === MAPS.length - 1 ? "FINISH ▸" : "NEXT MAP ▸"; CY.$("#chk").dataset.next = "1";
+  if (right < ids.length) { const again = CY.el("button", { class: "btn" }, "RE-CHECK"); again.onclick = () => { delete CY.$("#chk").dataset.next; CY.$("#chk").click(); }; CY.$("#fb").appendChild(again); }
+};
+</script>
+</body>
+</html>

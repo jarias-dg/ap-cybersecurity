@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23000%22/%3E%3Ctext x=%222%22 y=%2213%22 font-family=%22monospace%22 font-size=%2213%22 fill=%22%233dff6e%22%3E%3E_%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CASE_FILES — Unit 3 FRQ practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cyber.css">
+<script src="../assets/config.js"></script>
+<script src="../assets/core.js"></script>
+<style>
+  .src h4{margin-top:0}
+  .part{border-top:1px dashed var(--g-dim);padding-top:12px;margin-top:18px}
+  .part .lbl{font-family:var(--dos);font-size:24px;color:var(--amber)}
+  .part .verb{font-weight:600;color:var(--g-hi);text-decoration:underline}
+  .rub{display:none;margin-top:10px}
+  .rub.on{display:block}
+  .rub label{display:flex;gap:10px;color:var(--g);cursor:pointer;margin:.35em 0}
+  .rub input{accent-color:#3dff6e;width:18px;height:18px;flex:none;margin-top:3px}
+  .model{border-left:3px solid var(--amber);padding:6px 12px;margin-top:8px;color:var(--g-hi)}
+  .casebtns button{font-family:var(--dos);font-size:21px}
+  .wc{font-size:12px;color:var(--g-dim);text-align:right}
+  table.dos td,table.dos th{font-size:13px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>CASE_FILES</h1>
+  <p class="dim mt0">Free-response practice modelled on the AP "Device / Network Security Analysis" question. Read the sources, write your answers, THEN unlock the rubric and score yourself honestly.</p>
+  <div class="win alt"><div class="title">TASK VERBS (what the AP exam means)</div>
+    <b class="hi">Identify</b> — name it, using the sources. · <b class="hi">Describe</b> — say what happens / what it looks like. · <b class="hi">Explain</b> — give the reason, with specific evidence (rule numbers, line numbers, values). · <b class="hi">Determine</b> — reach a specific result by applying criteria. · <b class="hi">Write</b> — produce a correct rule/command.
+    <p class="small dim mb0">Strong answers quote the evidence: <i>"Line 3 shows ICMP echo requests to 10.1.0.255…"</i>. Vague answers ("it's a hack") earn nothing.</p>
+  </div>
+  <div class="tabs casebtns" id="tabs"></div>
+  <div id="case"></div>
+  <div class="center noprint"><button class="btn" id="copy">COPY MY ANSWERS</button><button class="btn ghost" onclick="window.print()">PRINT</button><p id="copied" class="dim small"></p></div>
+</main>
+<script>
+CY.mountChrome({ title: "CASE_FILES" });
+const CASES = [
+{ id:"c1", name:"CASE 01 · RIVERSIDE CLINIC", time:"~20 min",
+  intro:"You are the network security analyst for Riverside Clinic, a small medical clinic. The following sources describe the clinic's network.",
+  sources:`
+  <div class="win src"><div class="title">SOURCE 1 · NETWORK DESCRIPTION</div>
+  ▸ One flat internal network, <b>10.1.0.0/24</b>: reception PCs, doctors' laptops, the patient-records server <b>10.1.0.20</b>, and the guest Wi-Fi access point.<br>
+  ▸ Guest Wi-Fi: WPA2, beacon frames on, transmit power at maximum (signal reaches the car park). Guest devices get addresses in 10.1.0.0/24.<br>
+  ▸ Two wall ports in the waiting room are live (connected to the switch). Port security is not enabled.<br>
+  ▸ A single boundary firewall connects the network to the internet. No internal firewalls.</div>
+  <div class="win src"><div class="title">SOURCE 2 · BOUNDARY FIREWALL ACL</div>
+  <div class="tablewrap"><table class="dos"><tr><th>Rule</th><th>Action</th><th>Direction</th><th>Protocol</th><th>Source</th><th>Destination</th><th>Port</th></tr>
+  <tr><td>1</td><td>PERMIT</td><td>Inbound</td><td>TCP</td><td>ANY</td><td>10.1.0.20</td><td>443</td></tr>
+  <tr><td>2</td><td>PERMIT</td><td>Inbound</td><td>ICMP</td><td>ANY</td><td>ANY</td><td>ANY</td></tr>
+  <tr><td>3</td><td>DENY</td><td>Inbound</td><td>TCP</td><td>198.51.100.0/24</td><td>10.1.0.20</td><td>443</td></tr>
+  <tr><td>4</td><td>PERMIT</td><td>Outbound</td><td>ANY</td><td>10.1.0.0/24</td><td>ANY</td><td>ANY</td></tr>
+  <tr><td>*</td><td colspan="6">Implicit deny</td></tr></table></div>
+  <p class="small dim mb0">Note: the clinic's policy says the range 198.51.100.0/24 (a known attacker network) must not reach the records server.</p></div>
+  <div class="win src"><div class="title">SOURCE 3 · FIREWALL LOG</div>
+<pre class="term">1  09:12:01  PERMIT (rule 1)  TCP   198.51.100.23:51022 → 10.1.0.20:443
+2  09:15:40  PERMIT (rule 2)  ICMP  echo-request  45.33.21.9 → 10.1.0.255
+3  09:15:40  PERMIT (rule 2)  ICMP  echo-request  45.33.21.9 → 10.1.0.255
+4  09:15:40  PERMIT (rule 2)  ICMP  echo-request  45.33.21.9 → 10.1.0.255   [x 8,000 in 60 s]
+5  09:15:41  PERMIT (rule 4)  ICMP  echo-reply    10.1.0.2–10.1.0.61 → 45.33.21.9   [x 60 hosts]
+6  09:20:13  DENY   (implicit) TCP  203.0.113.8:40001 → 10.1.0.20:3389</pre></div>`,
+  parts:[
+   { l:"A", q:`(i) <span class="verb">Identify</span> one network vulnerability described in Source 1. (ii) <span class="verb">Explain</span> how an adversary could exploit it.`,
+     rub:["Identifies a real vulnerability from Source 1 (flat network / guest devices on the same network as records; live wall ports without port security; Wi-Fi signal reaching the car park with beacons on; no internal firewall)","Explains a specific exploit that matches it (e.g. plug into the waiting-room port → MAC flooding / rogue AP / reach the records server; guest device compromised → lateral movement to 10.1.0.20; attacker in the car park picks up beacons and attacks the Wi-Fi)"],
+     model:"(i) The waiting-room wall ports are live and port security is not enabled. (ii) An adversary could plug a laptop or a rogue access point into the port and be directly on the 10.1.0.0/24 LAN, bypassing the boundary firewall. Because the network is flat, they could then reach the records server 10.1.0.20 or launch MAC flooding to make the switch fail open and sniff traffic." },
+   { l:"B", q:`<span class="verb">Determine</span> the risk level (low, moderate or high) of the vulnerability you identified in Part A. Justify your answer using both likelihood and impact.`,
+     rub:["States a risk level","Justifies likelihood with evidence (e.g. easy: anyone in the waiting room can plug in; no special skill needed)","Justifies impact with evidence (e.g. patient records exposed / confidentiality and integrity of health data)"],
+     model:"High risk. Likelihood is high: the ports are in a public waiting room and need no special skill or equipment to use. Impact is high: the flat network puts the attacker one hop from the patient-records server, so confidential health data could be captured or altered." },
+   { l:"C", q:`(i) <span class="verb">Explain</span> why the connection in Source 3, line 1 was permitted even though clinic policy says 198.51.100.0/24 must not reach the records server. Refer to specific rules. (ii) <span class="verb">Describe</span> a modification to the ACL that would block this connection. (iii) Other than blocking that connection, <span class="verb">describe</span> one impact of your modification on network traffic.`,
+     rub:["(i) States that rules are checked top-down and the first match is applied","(i) Rule 1 matches the packet (TCP to 10.1.0.20:443 from ANY) before Rule 3 is reached — Rule 3 is shadowed","(ii) Moves Rule 3 above Rule 1 (or changes Rule 1's source to exclude that range)","(iii) Describes a correct side effect (e.g. every other host can still reach 443; legitimate users inside 198.51.100.0/24 are now blocked; no change to ICMP traffic)"],
+     model:"(i) The firewall checks rules in order and executes the first one that matches. The packet (TCP from 198.51.100.23 to 10.1.0.20 port 443) matches Rule 1, which permits ANY source, so it is allowed and Rule 3 is never reached — Rule 3 is shadowed. (ii) Move Rule 3 (DENY 198.51.100.0/24 → 10.1.0.20:443) above Rule 1. (iii) Any legitimate patient whose address falls in 198.51.100.0/24 will no longer be able to use the booking site on 443; all other sources are still permitted by Rule 1." },
+   { l:"D", q:`(i) <span class="verb">Determine</span> the attack shown in Source 3, lines 2–5. (ii) <span class="verb">Describe</span> the specific log evidence. (iii) <span class="verb">Describe</span> one way an automated system could halt this attack in real time. (iv) <span class="verb">Identify</span> a different countermeasure that could mitigate or prevent it.`,
+     rub:["(i) Smurf attack (ICMP-based DoS)","(ii) Cites ICMP echo requests sent to the broadcast address 10.1.0.255 at a high rate (8,000 in 60 s)","(ii) Cites the many hosts replying to 45.33.21.9 (amplification; 45.33.21.9 is the spoofed victim)","(iii) An automated system (NIPS / NGFW) detects the surge of ICMP to the broadcast address and blocks/drops it or rejects the protocol","(iv) A different countermeasure: delete/modify Rule 2 to deny inbound ICMP to the broadcast address, or stop routers forwarding directed broadcasts, etc."],
+     model:"(i) A smurf attack, a type of denial of service. (ii) Lines 2–4 show ICMP echo requests from 45.33.21.9 to the broadcast address 10.1.0.255, about 8,000 in one minute; line 5 shows 60 internal hosts all sending echo replies to 45.33.21.9. The attacker spoofed the victim's address so the clinic's hosts flood it. (iii) A NIPS watching for a sudden increase in ICMP requests to the broadcast address could automatically drop those packets or block ICMP from that source. (iv) Replace Rule 2 with a rule that denies inbound ICMP to 10.1.0.255 (or denies inbound ICMP entirely)." },
+   { l:"E", q:`<span class="verb">Describe</span> one network-segmentation change for Riverside Clinic and <span class="verb">explain</span> how it reduces risk.`,
+     rub:["Describes a specific segmentation change (separate VLAN/subnet for guest Wi-Fi; records server in its own segment; internal firewall between segments)","Explains the benefit (isolates traffic / limits lateral movement / lets stricter policy apply to the records segment)"],
+     model:"Put guest Wi-Fi on its own VLAN and subnet (e.g. 10.1.50.0/24) and the records server on a separate subnet behind an internal firewall that only permits doctors' laptops on the required port. A compromised guest device could then no longer reach the records server directly, limiting lateral movement and letting stricter rules protect the most sensitive data." }
+  ]},
+{ id:"c2", name:"CASE 02 · SHELTER WI-FI", time:"~15 min",
+  intro:"After a flood, a school gym is being used as an emergency shelter. You set up Wi-Fi so residents can contact their families. The internet comes from a satellite link.",
+  sources:`
+  <div class="win src"><div class="title">SOURCE 1 · ACCESS POINT CONFIG (CURRENT)</div>
+<pre class="term">SSID ..................... Shelter-WiFi
+Security ................. OPEN (no encryption)
+Beacon broadcast ......... ENABLED
+Transmit power ........... 100%  (signal measured 120 m away, in the car park)
+WPS ...................... ENABLED (PIN 12345670)
+User authentication ...... NONE
+MAC filtering ............ OFF</pre></div>
+  <div class="win src"><div class="title">SOURCE 2 · WIRELESS SCAN, DAY 3</div>
+<pre class="term">SSID           BSSID              CH  SIGNAL   SECURITY  REGISTERED
+Shelter-WiFi   a4:91:b1:00:10:01  6   -60dBm   WPA3      yes
+Shelter-WiFi   02:13:37:be:ef:42  6   -35dBm   OPEN      no
+GYM-Staff      a4:91:b1:00:10:02  11  -58dBm   WPA3-Ent  yes</pre></div>
+  <div class="win src"><div class="title">SOURCE 3 · MONITORING NOTES</div>
+  ▸ 200–400 new users join every day; usage is unpredictable (video calls at night, bursts after news updates).<br>
+  ▸ Very high traffic volume through a single satellite link.<br>
+  ▸ Small budget. Known attack tools are the main worry.<br>
+  ▸ An AI traffic classifier is available. Its alert threshold is currently <b>95%</b>.</div>`,
+  parts:[
+   { l:"A", q:`<span class="verb">Identify</span> two configuration changes to Source 1 and <span class="verb">explain</span> how each one reduces risk.`,
+     rub:["Change 1 is valid (WPA3/AES encryption; disable beacon; reduce transmit power/aim antenna; disable WPS; require EAP authentication; MAC filtering)","Change 1 explanation is correct (e.g. encryption → intercepted frames unreadable)","Change 2 is valid and different","Change 2 explanation is correct (e.g. lower power → signal stays inside the gym, so people in the car park can't attack it)"],
+     model:"1) Enable WPA3 encryption: wireless frames become unreadable to anyone who captures them, preventing eavesdropping. 2) Reduce transmit power so the signal stays inside the gym: adversaries in the car park can no longer pick up beacons or attempt attacks from outside the physical space. (Also valid: disable WPS, whose PIN has a known flaw; require EAP so each user is verified.)" },
+   { l:"B", q:`(i) <span class="verb">Identify</span> the attack shown in Source 2. (ii) <span class="verb">Describe</span> the evidence. (iii) <span class="verb">Describe</span> how the rogue device could be located.`,
+     rub:["(i) Evil twin","(ii) Same SSID as the real network but a different BSSID that is not registered","(ii) Mentions supporting detail: open security and/or much stronger signal (-35 dBm) to lure devices","(iii) Signal triangulation: measure signal strength from three or more known positions and find where they intersect"],
+     model:"(i) An evil twin. (ii) A second 'Shelter-WiFi' network appears with BSSID 02:13:37:be:ef:42, which is not registered, uses OPEN security instead of WPA3, and has a much stronger signal (-35 dBm) so devices will prefer it. (iii) Signal triangulation: take signal readings from three or more scanners at known positions; the point where the measurements intersect is the device's location." },
+   { l:"C", q:`Using Source 3, <span class="verb">determine</span> whether signature-based or anomaly-based detection is the better choice. <span class="verb">Explain</span> your answer using two detection criteria.`,
+     rub:["Chooses signature-based detection","Criterion 1 with evidence: traffic is unpredictable/inconsistent → no reliable baseline for anomaly detection","Criterion 2 with evidence: high traffic volume and/or low budget → signature is faster and cheaper; main threats are known tools"],
+     model:"Signature-based. Traffic consistency: with hundreds of new users and bursty, unpredictable usage, there is no reliable baseline, so anomaly detection would flood staff with false positives. Traffic volume and cost: signature-based detection is faster on high-volume links and cheaper, and the main worry is known attack tools, which signatures recognize." },
+   { l:"D", q:`The AI classifier's threshold is 95%. <span class="verb">Describe</span> one impact of lowering the threshold to 60%.`,
+     rub:["More alerts / more false positives","Consequence: staff time wasted and/or alert fatigue (real alerts taken less seriously) — OR the benefit: fewer real attacks missed (fewer false negatives)"],
+     model:"At 60%, many more events will cross the line, so the volunteers will receive far more alerts, most of them false positives. That wastes their limited time and can cause alert fatigue, where real alerts are ignored. The upside is that fewer real attacks would go undetected." }
+  ]},
+{ id:"c3", name:"CASE 03 · HARBOR LOGISTICS", time:"~15 min",
+  intro:"Harbor Logistics has a headquarters (HQ) and a new branch office. You are reviewing a SIEM alert.",
+  sources:`
+  <div class="win src"><div class="title">SOURCE 1 · NETWORK SUMMARY</div>
+  ▸ HQ connects to the internet through one <b>stateless</b> boundary firewall.<br>
+  ▸ HQ internal network: workstations 10.0.5.0/24 and finance servers 10.0.9.0/24, with no firewall between them.<br>
+  ▸ The branch office has its own separate internet connection and <b>no firewall</b>. Branch PCs connect to HQ servers directly.</div>
+  <div class="win src"><div class="title">SOURCE 2 · SIEM CORRELATED EVENTS</div>
+<pre class="term">1  11:30:00.01  pcap   10.0.5.77 → 10.0.9.1   TCP SYN :22
+2  11:30:00.02  pcap   10.0.5.77 → 10.0.9.1   TCP SYN :3389
+3  11:30:00.03  pcap   10.0.5.77 → 10.0.9.2   TCP SYN :443
+4  11:30:00.05  pcap   10.0.5.77 → 10.0.9.3–254  TCP SYN :21,22,80,443,3389  (x1,200, no prior sessions)
+5  11:42:10  fw     ALLOW  10.0.5.77 → 185.220.101.4:443  (TCP)
+6  11:43:10  ids    10.0.5.77 → 185.220.101.4:443  payload is not TLS; repeats every 60 s
+7  11:43:11  intel  185.220.101.4 listed as a known command-and-control server</pre></div>`,
+  parts:[
+   { l:"A", q:`<span class="verb">Explain</span> the risk created by the branch office's internet connection, using Source 1.`,
+     rub:["States the branch link has no firewall, so it's an unguarded point of ingress/egress","Explains it bypasses all of HQ's firewall rules (attackers can enter via the branch and reach HQ servers)"],
+     model:"The branch's internet link has no firewall, so it is an unguarded entry point. Every point of ingress/egress needs a firewall; here an adversary could come in through the branch link and, because branch PCs connect directly to HQ servers, reach HQ while bypassing every rule on the HQ boundary firewall." },
+   { l:"B", q:`(i) <span class="verb">Identify</span> the network-based indicator of compromise in events 1–4. (ii) <span class="verb">Describe</span> what the adversary is most likely trying to do.`,
+     rub:["(i) Unauthorized network (port) scan","(i) Cites evidence: one source, many destination IPs/ports in seconds, SYNs with no prior sessions","(ii) Reconnaissance: mapping hosts and open services to move laterally toward the finance servers"],
+     model:"(i) An unauthorized network scan: 10.0.5.77 sent TCP SYNs to more than 1,200 host/port combinations (ports 21, 22, 80, 443, 3389) on the finance subnet within seconds, with no prior sessions. (ii) The workstation is likely compromised and the adversary is doing reconnaissance — finding open services on the finance servers to move laterally to them." },
+   { l:"C", q:`(i) <span class="verb">Explain</span> why the stateless firewall allowed event 5. (ii) <span class="verb">Identify</span> the type of firewall that could have blocked it and <span class="verb">explain</span> why.`,
+     rub:["(i) A stateless firewall only checks header fields (IP, port, protocol); outbound TCP to port 443 looks like normal web traffic","(ii) Next-generation firewall","(ii) It inspects payloads (deep packet inspection) and identifies the application, so it can see this isn't real HTTPS (and can use threat intelligence)"],
+     model:"(i) A stateless firewall only looks at packet headers. Outbound TCP to port 443 matches what normal HTTPS looks like, so it was allowed. (ii) A next-generation firewall: it performs deep packet inspection and filters by application identity, so it would see that the traffic on 443 is not TLS (mismatched port-application) and could block it." },
+   { l:"D", q:`<span class="verb">Describe</span> the role the SIEM played in this investigation.`,
+     rub:["Collected logs from multiple sources (pcap, firewall, IDS, threat intel)","Correlated them to reveal a pattern (same host scanning, then beaconing to a C2 server) that one tool alone would miss, and raised an alert"],
+     model:"The SIEM collected events from several sources — packet captures, the firewall, the IDS and a threat-intelligence feed — and correlated them by host. It linked 10.0.5.77's scan with its repeated non-TLS connections to a known C2 server, a pattern no single tool would have shown, and raised an alert for an analyst." },
+   { l:"E", q:`<span class="verb">Write</span> a firewall rule that blocks all outbound traffic from HQ to 185.220.101.4, and <span class="verb">explain</span> where it must be placed in the ACL.`,
+     rub:["Correct rule: DENY · Outbound · ANY protocol · source ANY (or 10.0.0.0/16) · destination 185.220.101.4 · port ANY","Placement: above any broader outbound PERMIT rule, because the first match wins"],
+     model:"Rule: DENY | Outbound | Protocol ANY | Source ANY | Destination 185.220.101.4 | Port ANY. It must be placed above any outbound PERMIT rule that could match the same traffic (e.g. 'permit outbound 443'), because rules are checked top-down and the first match is executed." }
+  ]}
+];
+const saved = CY.LS.get("cy_frq3", {});
+let cur = 0;
+CY.$("#tabs").innerHTML = CASES.map((c,i) => `<button data-i="${i}" class="${i===0?"on":""}">${c.name}</button>`).join("");
+CY.$$("#tabs button").forEach(b => b.onclick = () => { cur = +b.dataset.i; CY.$$("#tabs button").forEach(x => x.classList.toggle("on", x === b)); render(); CY.beep("key"); });
+function render(){
+  const C = CASES[cur]; const S = saved[C.id] = saved[C.id] || { a:{}, r:{}, open:{} };
+  CY.$("#case").innerHTML = `<h2>${C.name} <span class="dim small">${C.time}</span></h2><p>${C.intro}</p>${C.sources}
+    <div class="win"><div class="title">QUESTIONS</div>${C.parts.map(p => `
+      <div class="part" data-p="${p.l}"><div class="lbl">PART ${p.l}</div><p>${p.q}</p>
+        <textarea data-a="${p.l}" placeholder="Type your answer. Cite evidence (rule #, line #, values).">${CY.esc(S.a[p.l] || "")}</textarea>
+        <div class="wc" data-wc="${p.l}"></div>
+        <button class="btn sm noprint" data-u="${p.l}">${S.open[p.l] ? "HIDE RUBRIC" : "UNLOCK RUBRIC"}</button>
+        <div class="rub ${S.open[p.l] ? "on" : ""}" data-r="${p.l}">
+          <p class="amber mb0">Tick each point your answer CLEARLY earns:</p>
+          ${p.rub.map((r,k) => `<label><input type="checkbox" data-c="${p.l}-${k}" ${S.r[p.l+"-"+k] ? "checked" : ""}><span>${r}</span></label>`).join("")}
+          <div class="model"><b>MODEL ANSWER:</b> ${p.model}</div>
+        </div>
+      </div>`).join("")}
+      <p class="big amber" id="tot"></p></div>`;
+  CY.$$("#case textarea").forEach(t => { const f = () => { S.a[t.dataset.a] = t.value; CY.LS.set("cy_frq3", saved); CY.$(`[data-wc="${t.dataset.a}"]`).textContent = (t.value.trim() ? t.value.trim().split(/\s+/).length : 0) + " words"; }; t.addEventListener("input", f); f(); });
+  CY.$$("#case [data-u]").forEach(b => b.onclick = () => {
+    const l = b.dataset.u; const ta = CY.$(`textarea[data-a="${l}"]`);
+    if (!S.open[l] && ta.value.trim().split(/\s+/).length < 8) { if (!confirmWrite(b)) return; }
+    S.open[l] = !S.open[l]; CY.LS.set("cy_frq3", saved);
+    CY.$(`.rub[data-r="${l}"]`).classList.toggle("on", S.open[l]); b.textContent = S.open[l] ? "HIDE RUBRIC" : "UNLOCK RUBRIC"; CY.beep("key");
+  });
+  CY.$$("#case [data-c]").forEach(c => c.onchange = () => { S.r[c.dataset.c] = c.checked; CY.LS.set("cy_frq3", saved); tot(); CY.beep(c.checked ? "ok" : "key"); });
+  tot();
+}
+function confirmWrite(b){
+  if (b.dataset.warned) return true;
+  b.dataset.warned = "1"; b.textContent = "WRITE FIRST! (click again to peek anyway)"; CY.beep("bad"); return false;
+}
+function tot(){
+  const C = CASES[cur], S = saved[C.id];
+  const max = C.parts.reduce((n,p) => n + p.rub.length, 0);
+  const got = Object.entries(S.r).filter(([k,v]) => v).length;
+  CY.$("#tot").textContent = `SELF-SCORE: ${got} / ${max} points  ${"█".repeat(got)}${"░".repeat(max-got)}`;
+}
+CY.$("#copy").onclick = () => {
+  const p = CY.player(); let txt = `AP Cybersecurity · Unit 3 FRQ practice\n${p ? p.name + " [" + p.section + "]" : ""}\n`;
+  CASES.forEach(C => { const S = saved[C.id]; if (!S) return; txt += `\n=== ${C.name} ===\n`; C.parts.forEach(pt => { txt += `\nPart ${pt.l}:\n${(S.a[pt.l] || "(blank)")}\n`; }); });
+  navigator.clipboard.writeText(txt).then(() => { CY.$("#copied").textContent = "Copied — paste it into Google Classroom or a doc."; CY.beep("ok"); }, () => { CY.$("#copied").textContent = "Couldn't copy automatically — select the text manually."; });
+};
+render();
+</script>
+</body>
+</html>

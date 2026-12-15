@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23000%22/%3E%3Ctext x=%222%22 y=%2213%22 font-family=%22monospace%22 font-size=%2213%22 fill=%22%233dff6e%22%3E%3E_%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DICT.EXE — Unit 3 Glossary</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cyber.css">
+<script src="../assets/config.js"></script>
+<script src="../assets/core.js"></script>
+<script src="../assets/u3-glossary.js"></script>
+<style>
+  .term-row{border-bottom:1px dashed var(--g-dark);padding:8px 2px}
+  .term-row b{font-family:var(--dos);font-size:23px;font-weight:400;color:var(--g-hi)}
+  .term-row .t{float:right}
+  mark{background:var(--g);color:#000;text-shadow:none}
+  .card{min-height:230px;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;user-select:none;padding:30px}
+  .card .face{font-family:var(--dos);font-size:40px;line-height:1.1;color:var(--g-hi)}
+  .card .back{font-size:18px;max-width:640px}
+  .filters button{font-family:var(--dos);font-size:19px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>DICT.EXE</h1>
+  <div class="tabs" id="tabs"><button data-m="list" class="on">SEARCH</button><button data-m="cards">FLASHCARDS</button></div>
+
+  <section id="list">
+    <div class="prompt-line"><span class="ps">C:\DICT&gt; FIND</span><input id="q" type="search" placeholder="type a term or a word from a definition…" autocomplete="off"></div>
+    <p class="filters tabs" id="fil" style="border:0;margin-top:12px"></p>
+    <p class="dim small" id="count"></p>
+    <div id="out"></div>
+  </section>
+
+  <section id="cards" class="hidden">
+    <p class="dim">Click the card (or press <kbd>SPACE</kbd>) to flip. <kbd>→</kbd> next · <kbd>K</kbd> I knew it · <kbd>R</kbd> review again.</p>
+    <p class="filters tabs" id="fil2" style="border:0"></p>
+    <div class="win"><div class="title" id="cardTitle">CARD</div>
+      <div class="card" id="card"></div>
+    </div>
+    <div class="center">
+      <label style="display:inline;color:var(--g)"><input type="checkbox" id="rev"> Show definition first (harder)</label><br>
+      <button class="btn" id="again">R · REVIEW AGAIN</button><button class="btn primary" id="knew">K · KNEW IT</button>
+      <p id="deckInfo" class="amber big"></p>
+    </div>
+  </section>
+</main>
+<script>
+CY.mountChrome({ title: "DICT.EXE" });
+const G = window.U3_GLOSSARY;
+const TOPICS = [["all","ALL"],["basics","BASICS"],["3.1","3.1"],["3.2","3.2"],["3.3","3.3"],["3.4","3.4"],["3.5","3.5"]];
+let topic = "all";
+function filtBtns(id, cb){
+  const f = CY.$(id);
+  f.innerHTML = TOPICS.map(([k,l]) => `<button data-k="${k}" class="${k===topic?"on":""}">${l}</button>`).join("");
+  f.querySelectorAll("button").forEach(b => b.onclick = () => { topic = b.dataset.k; f.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); cb(); });
+}
+// ---- list
+function hl(s, q){ if(!q) return CY.esc(s); const i = s.toLowerCase().indexOf(q.toLowerCase()); if(i<0) return CY.esc(s); return CY.esc(s.slice(0,i))+"<mark>"+CY.esc(s.slice(i,i+q.length))+"</mark>"+CY.esc(s.slice(i+q.length)); }
+function render(){
+  const q = CY.$("#q").value.trim();
+  const rows = G.filter(r => (topic==="all"||r[2]===topic) && (!q || (r[0]+" "+r[1]).toLowerCase().includes(q.toLowerCase())))
+                .sort((a,b)=>a[0].localeCompare(b[0]));
+  CY.$("#count").textContent = rows.length + " ENTRIES FOUND";
+  CY.$("#out").innerHTML = rows.map(r => `<div class="term-row"><span class="tag t dim">${r[2]==="basics"?"BASICS":"TOPIC "+r[2]}</span><b>${hl(r[0],q)}</b><br>${hl(r[1],q)}</div>`).join("") || "<p class='bad'>FILE NOT FOUND.</p>";
+}
+CY.$("#q").addEventListener("input", render);
+filtBtns("#fil", render); render();
+// ---- cards
+let deck = [], cur = 0, flipped = false, known = 0;
+function buildDeck(){ deck = CY.shuffle(G.filter(r => topic==="all"||r[2]===topic)); cur = 0; known = 0; flipped = false; showCard(); }
+function showCard(){
+  const c = CY.$("#card");
+  if (!deck.length){ c.innerHTML = `<div class="face">DECK CLEARED ✓</div>`; CY.$("#deckInfo").textContent = `You knew ${known} cards. Change topic or reload to go again.`; return; }
+  const r = deck[0]; const rev = CY.$("#rev").checked;
+  const front = rev ? `<div class="back">${CY.esc(r[1])}</div>` : `<div class="face">${CY.esc(r[0])}</div>`;
+  const back = rev ? `<div class="face">${CY.esc(r[0])}</div>` : `<div class="back">${CY.esc(r[1])}</div>`;
+  c.innerHTML = flipped ? back : front;
+  CY.$("#cardTitle").textContent = (flipped ? "ANSWER" : "PROMPT") + " · " + (r[2]==="basics"?"BASICS":"TOPIC "+r[2]);
+  CY.$("#deckInfo").textContent = `${deck.length} LEFT · ${known} KNOWN`;
+}
+function flip(){ flipped = !flipped; CY.beep("key"); showCard(); }
+function knew(){ if(!deck.length) return; deck.shift(); known++; flipped = false; CY.beep("ok"); showCard(); }
+function again(){ if(!deck.length) return; const r = deck.shift(); deck.splice(Math.min(deck.length, 3 + Math.floor(Math.random()*4)), 0, r); flipped = false; CY.beep("key"); showCard(); }
+CY.$("#card").onclick = flip; CY.$("#knew").onclick = knew; CY.$("#again").onclick = again; CY.$("#rev").onchange = () => { flipped=false; showCard(); };
+filtBtns("#fil2", buildDeck);
+document.addEventListener("keydown", e => {
+  if (CY.$("#cards").classList.contains("hidden") || e.target.matches("input")) return;
+  if (e.key === " ") { e.preventDefault(); flip(); }
+  if (e.key === "k" || e.key === "K" || e.key === "ArrowRight") knew();
+  if (e.key === "r" || e.key === "R") again();
+});
+// ---- tabs
+CY.$$("#tabs button").forEach(b => b.onclick = () => {
+  CY.$$("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  CY.$("#list").classList.toggle("hidden", b.dataset.m !== "list");
+  CY.$("#cards").classList.toggle("hidden", b.dataset.m !== "cards");
+  if (b.dataset.m === "cards") { filtBtns("#fil2", buildDeck); buildDeck(); } else { filtBtns("#fil", render); render(); }
+});
+</script>
+</body>
+</html>

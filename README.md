@@ -1,1 +1,22 @@
-# ap-cybersecurity
+# C:\CYBER — AP Cybersecurity study terminal
+
+Interactive study guides for AP Cybersecurity at GEMS American Academy Qatar, with a DOS / green-phosphor look.
+
+**Unit 3: Securing Networks** → `/unit3/`
+
+| Program | What it does |
+|---|---|
+| MANUAL.TXT | Study notes for topics 3.1–3.5, plus a quiz-readiness checklist |
+| DICT.EXE | Glossary search and flashcards |
+| DEEP SCAN | Krillion-style: rarer, more expert answers earn higher ranks |
+| CRYPTIC.SYS | Minute-cryptic clues |
+| PASSWD.EXE | Wordle-style term cracker |
+| PATCH.EXE | Fill in the missing words in definitions |
+| FIREWALL.EXE | Trace packets through ACLs, then build your own rules |
+| THREAT_HUNT | Find the IoC lines in logs |
+| NETMAP | Place firewalls, servers and sensors on network diagrams |
+| NIGHTSHIFT | Command-line text adventure in a hospital NOC |
+| CASE_FILES | FRQ practice with rubric self-check |
+| HALL_OF_FAME | Class scoreboard (Google Sheets backend) |
+
+Setup steps are in **SETUP.md**. The only file you need to edit is `assets/config.js`.

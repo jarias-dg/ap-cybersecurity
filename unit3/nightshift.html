@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23000%22/%3E%3Ctext x=%222%22 y=%2213%22 font-family=%22monospace%22 font-size=%2213%22 fill=%22%233dff6e%22%3E%3E_%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NIGHTSHIFT — Unit 3 text adventure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cyber.css">
+<script src="../assets/config.js"></script>
+<script src="../assets/core.js"></script>
+<style>
+  #term{background:#000;border:3px double var(--g);height:calc(100vh - 230px);min-height:380px;overflow-y:auto;padding:14px 16px;font-family:var(--mono);font-size:15px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+  #term .sys{color:var(--g-dim)}
+  #term .alert{color:var(--amber)}
+  #term .err{color:var(--red)}
+  #term .me{color:var(--g-hi)}
+  #term .big{font-family:var(--dos);font-size:28px;line-height:1.1;color:var(--g-hi)}
+  .inline{display:flex;gap:8px;align-items:center;border:1px solid var(--g-dark);border-top:0;background:#000;padding:6px 14px}
+  .inline span{color:var(--g-hi);white-space:nowrap}
+  .inline input{flex:1;border:0;background:transparent;font-size:17px;padding:4px 0}
+  .side{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<main class="wrap" style="padding-bottom:40px">
+  <div class="side"><h1 style="margin:0">NIGHTSHIFT</h1><span class="hud" style="margin:0"><span><span class="lbl">INCIDENT </span><span id="st">0</span>/6</span><span><span class="lbl">SCORE </span><span id="sc">0</span></span></span><span class="dim small">type <code>help</code> · <code>hint</code> costs 40 · wrong diagnoses cost 25</span></div>
+  <div id="term" tabindex="0"></div>
+  <div class="inline"><span id="ps">NOC-01 C:\&gt;</span><input id="cmd" autocomplete="off" spellcheck="false" aria-label="command"></div>
+</main>
+<script>
+CY.mountChrome({ title: "NIGHTSHIFT", noEsc: true, keys: [["help","commands"],["hint","−40"],["↑","history"],["menu","exit"]] });
+const T = CY.$("#term"), IN = CY.$("#cmd");
+function out(s, cls){ const d = CY.el("div", cls ? { class: cls } : null); d.textContent = s; T.appendChild(d); T.scrollTop = T.scrollHeight; }
+function outSlow(lines, cls, cb){ let k = 0; (function n(){ if (k >= lines.length) return cb && cb(); out(lines[k++], cls); setTimeout(n, 60); })(); }
+
+const ATK = {
+  jamming: ["jamming","wirelessjamming","jam","jammingattack","rfjamming"],
+  arp: ["arppoisoning","arpspoofing","arp","arpcachepoisoning","arppoison"],
+  macflood: ["macflooding","macflood","flooding","camoverflow"],
+  smurf: ["smurf","smurfattack"],
+  eviltwin: ["eviltwin","eviltwinattack","rogueap","rogueaccesspoint"],
+  dns: ["dnspoisoning","dns"], ddos: ["ddos","dos","denialofservice"], scan: ["portscan","scan","networkscan"]
+};
+const which = s => { const n = CY.norm(s); for (const [k, v] of Object.entries(ATK)) if (v.some(a => a === n || CY.close(n, a))) return k; return null; };
+const diag = (key, okTxt) => ({ test: c => { const m = c.match(/^diagnose\s+(.+)/i); if (!m) return null; return which(m[1]) === key; }, ok: okTxt, bad: "DIAGNOSIS REJECTED. The evidence doesn't support that. (−25)", graded: true });
+
+const STAGES = [
+ { title: "02:13 · EAST WING WI-FI DOWN",
+   alert: ["TICKET #1 — Nurse station, east wing: \"Every tablet and laptop lost Wi-Fi. Our wired desktops still work.\"","Investigate. When you know the attack, type: diagnose <attack name>"],
+   cmds: {
+     "wifi status": "AP-EAST-1  clients: 0   (was 63 at 02:05)\nAP-EAST-2  clients: 0   (was 41 at 02:05)\nAP-WEST-1  clients: 58  normal",
+     "switch status": "SW-EAST: 41/48 ports up · traffic normal · no errors",
+     "spectrum": "2.4 GHz noise floor: -58 dBm   (baseline -95 dBm)  ⚠\nChannel utilization: 100% — non-Wi-Fi energy detected",
+     "ping 10.0.0.1": "Reply from 10.0.0.1: time=1ms (wired path OK)"
+   },
+   help: ["wifi status","switch status","spectrum","ping 10.0.0.1"],
+   steps: [
+     diag("jamming", "CONFIRMED: wireless jamming — EM noise is drowning the 2.4 GHz band (a DoS against availability). Wired is unaffected because it doesn't use radio.\nNow find the transmitter. Try: locate source"),
+     { test: c => /^(locate|triangulate)/i.test(c) || null, ok: "Triangulating with three sensors at known positions...\nSensor A -41dBm · Sensor B -47dBm · Sensor C -52dBm → intersection: STORAGE ROOM E-214\nSecurity found a battery jammer behind a cart and removed it. Noise floor back to -95 dBm. ✓" }
+   ],
+   hints: ["Compare wireless with wired. Then check what the radio band looks like: try 'spectrum'.","Very high noise on the band + no wireless clients + wired OK = ______ ."], pts: 160 },
+ { title: "02:47 · CERTIFICATE WARNINGS ON VLAN 20",
+   alert: ["TICKET #2 — Pharmacy (VLAN 20): \"Every website now shows a certificate warning and everything is slow.\"","Default gateway for VLAN 20 is 10.20.0.1 (MAC 00:1a:2b:00:00:01)."],
+   cmds: {
+     "arp -a": "Gateway ARP table (VLAN 20)\n10.20.0.1    00:1a:2b:00:00:01   (self)\n10.20.0.15   9c:b6:d0:66:6e:ee   ⚠\n10.20.0.31   3c:52:82:aa:10:31\n10.20.0.44   9c:b6:d0:66:6e:ee   ⚠\n10.20.0.52   3c:52:82:aa:10:52",
+     "capture arp": "02:46:59  ARP reply 10.20.0.1 is-at 9c:b6:d0:66:6e:ee (UNSOLICITED)\n02:46:59  ARP reply 10.20.0.15 is-at 9c:b6:d0:66:6e:ee (UNSOLICITED)\n02:47:00  ARP reply 10.20.0.1 is-at 9c:b6:d0:66:6e:ee (UNSOLICITED)  x400/min",
+     "show mac-table": "MAC                 PORT\n00:1a:2b:00:00:01   Gi0/1 (uplink)\n3c:52:82:aa:10:31   Gi0/5\n9c:b6:d0:66:6e:ee   Gi0/14   ← meeting room wall jack\n3c:52:82:aa:10:52   Gi0/9"
+   },
+   help: ["arp -a","capture arp","show mac-table"],
+   steps: [
+     diag("arp", "CONFIRMED: ARP poisoning. One MAC (9c:b6:...) claims several IPs and is spamming unsolicited replies so traffic routes through it — an on-path attack. That's why HTTPS certificates break.\nCut it off: find which switch port that MAC lives on, then: shutdown port <port>"),
+     { test: c => { const m = c.match(/^(shutdown|shut|disable|block)\s+(port\s+)?(\S+)/i); if (!m) return null; return /gi0\/14|^14$/i.test(m[3]); }, ok: "Gi0/14 administratively DOWN. ARP replies stopped. Clients re-learned the real gateway MAC. ✓\nRecommendation logged: enable port security and dynamic ARP inspection.", bad: "That port isn't where the attacker's MAC was learned. Check 'show mac-table'.", graded: true }
+   ],
+   hints: ["Look at the gateway's ARP table. Is any MAC address listed more than once?","Duplicate MAC for several IPs + unsolicited ARP replies = ARP ________."], pts: 160 },
+ { title: "03:20 · SWITCH IS SHOUTING",
+   alert: ["TICKET #3 — Library: \"My laptop is receiving other people's traffic. Wireshark shows EVERYTHING.\"","Switch: SW-LIB-02."],
+   cmds: {
+     "show mac-table count": "MAC address table: 8192 / 8192  (FULL)\nmode: flooding unknown unicast to ALL ports ⚠",
+     "show mac-table count gi0/7": "Gi0/7: 8,107 addresses learned in the last 120 s",
+     "show mac-table count gi0/3": "Gi0/3: 1 address",
+     "show log": "03:18:44 MAC learn rate on Gi0/7: 3,870/sec\n03:18:46 TABLE FULL — switch failing open"
+   },
+   help: ["show mac-table count","show mac-table count gi0/7","show mac-table count gi0/3","show log"],
+   steps: [
+     diag("macflood", "CONFIRMED: MAC flooding. Thousands of fake MACs from one port filled the table; the switch failed open and now broadcasts every frame → eavesdropping.\nApply the control that limits addresses per port: port-security <port>"),
+     { test: c => { if (!/port.?security/i.test(c)) return null; return /gi0\/7|\b7\b/i.test(c); }, ok: "Port security enabled on Gi0/7 (max 2 MACs, violation=shutdown). Table cleared and re-learned: 214 entries. Switch back to normal forwarding. ✓", bad: "Port security on the wrong port. Which port flooded the table?", graded: true }
+   ],
+   hints: ["How full is the MAC address table? Which port is filling it?","A full MAC table from one port = MAC ________. The fix is port ________."], pts: 160 },
+ { title: "04:02 · NETWORK CRAWL",
+   alert: ["TICKET #4 — Everyone: \"The network is crawling.\" A server outside, 45.33.21.9, is complaining that we're flooding it.","Internal subnet: 10.30.0.0/24."],
+   cmds: {
+     "tail firewall.log": "04:01:10 ALLOW ICMP echo-request 45.33.21.9 → 10.30.0.255\n04:01:10 ALLOW ICMP echo-request 45.33.21.9 → 10.30.0.255\n04:01:10 ALLOW ICMP echo-request 45.33.21.9 → 10.30.0.255   (x9,000/min)\n04:01:11 ICMP echo-reply from 211 hosts → 45.33.21.9",
+     "traffic stats": "ICMP: 94% of traffic ⚠   TCP: 5%   UDP: 1%\nbaseline ICMP: 0.4%"
+   },
+   help: ["tail firewall.log","traffic stats"],
+   steps: [
+     diag("smurf", "CONFIRMED: smurf attack. Pings sent to our broadcast address with the victim's spoofed source (45.33.21.9) make every host reply to the victim — we're being used as an amplifier (DoS).\nAdd an ACL rule. Format: acl add <permit|deny> <in|out> <proto> <source> <destination> <port>"),
+     { test: c => { if (!/^acl\s+add/i.test(c)) return null; const p = c.trim().split(/\s+/); return p.length >= 7 && /deny/i.test(p[2]) && /^in/i.test(p[3]) && /icmp/i.test(p[4]) && /10\.30\.0\.255/.test(p[6]); }, ok: "Rule inserted ABOVE the general permits: DENY IN ICMP ANY → 10.30.0.255. Broadcast pings dropped. ICMP back to 0.3%. ✓", bad: "That rule wouldn't stop it. Deny INBOUND ICMP whose destination is our broadcast address.", graded: true }
+   ],
+   hints: ["Read the firewall log. What is the DESTINATION of all those pings?","ICMP to the .255 broadcast address with a spoofed source = ________ attack. Deny inbound ICMP to 10.30.0.255."], pts: 160 },
+ { title: "04:40 · \"PLEASE LOG IN AGAIN\"",
+   alert: ["TICKET #5 — Visitors in the lobby: the guest Wi-Fi keeps showing a strange login page asking for their email password.","Legit guest AP: SSID ACH-Guest, BSSID 70:3a:0e:11:22:30."],
+   cmds: {
+     "scan wifi": "SSID          BSSID              CH  SIGNAL  SECURITY\nACH-Staff     70:3a:0e:11:22:31  36  -48dBm  WPA3-Ent\nACH-Guest     70:3a:0e:11:22:30  6   -55dBm  WPA3\nACH-Guest     de:ad:be:ef:00:07  6   -38dBm  OPEN   ⚠",
+     "inventory": "Registered APs: 70:3a:0e:11:22:30 · 70:3a:0e:11:22:31 · 70:3a:0e:11:22:32",
+     "show mac-table": "No unknown MACs on any wired port."
+   },
+   help: ["scan wifi","inventory","show mac-table"],
+   steps: [
+     diag("eviltwin", "CONFIRMED: evil twin. Same SSID, unknown BSSID, open security and a stronger signal so devices prefer it. It's harvesting credentials. (No unknown MAC on a wired port, so it isn't plugged into our LAN.)\nFind it: triangulate <bssid>"),
+     { test: c => { if (!/^triangulat/i.test(c)) return null; return /de:ad:be:ef:00:07/i.test(c); }, ok: "Three sensors → intersection: lobby café, under the window bench. Device removed; users warned to change passwords. ✓", bad: "That BSSID belongs to us. Triangulate the one NOT in inventory.", graded: true }
+   ],
+   hints: ["Scan the wireless networks. Do any two have the same name?","Same SSID + BSSID not in inventory = evil ____. Locate it with signal triangulation."], pts: 160 },
+ { title: "05:30 · THE AUDIT",
+   alert: ["TICKET #6 — The CISO, before sunrise: \"Two fixes before the audit.\"","(1) Only the app server 10.0.2.8 may reach the database 10.0.3.15 on TCP 3306. Write the rule.","    Format: acl add <permit|deny> <in|out> <proto> <source> <destination> <port>","(2) The database segment has very predictable traffic, we worry about brand-new attacks, and hybrid is over budget.","    Choose: set detection <signature|anomaly|hybrid>"],
+   cmds: { "show acl": "Firewall DB-SEG (current)\n  (no rules)\n  * implicit deny" },
+   help: ["show acl"],
+   steps: [
+     { test: c => { if (!/^acl\s+add/i.test(c)) return null; const p = c.trim().split(/\s+/); return p.length >= 7 && /permit|allow/i.test(p[2]) && /^in/i.test(p[3]) && /tcp/i.test(p[4]) && /^10\.0\.2\.8(\/32)?$/.test(p[5]) && /^10\.0\.3\.15(\/32)?$/.test(p[6]) && p[7] === "3306"; }, ok: "Rule 1: PERMIT IN TCP 10.0.2.8 → 10.0.3.15 :3306. Everything else falls to the implicit deny. ✓\nNow step (2): set detection <signature|anomaly|hybrid>", bad: "Audit fail. Check every field: PERMIT · IN · TCP · source 10.0.2.8 · destination 10.0.3.15 · port 3306 (that's 8 words).", graded: true },
+     { test: c => { const m = c.match(/^set\s+detection\s+(\w+)/i); if (!m) return null; return /^anomal/i.test(m[1]); }, ok: "Anomaly-based detection enabled: a baseline is recorded on uncompromised systems, and deviations raise alerts. Consistent traffic makes a reliable baseline, and it can catch NOVEL attacks that signatures miss. ✓", bad: "Not the best fit. Signatures can't catch brand-new attacks; hybrid is over budget. (−25)", graded: true }
+   ],
+   hints: ["The rule has 8 words: acl add permit in tcp <source> <destination> <port>","Novel attacks + consistent traffic + no budget for hybrid → the method that compares against a baseline."], pts: 200 }
+];
+
+let busy = true, si = 0, step = 0, score = 0, pool = 0, hintIdx = 0, hist = [], hp = 0, over = false;
+function startStage(){
+  const S = STAGES[si]; step = 0; pool = S.pts; hintIdx = 0;
+  CY.$("#st").textContent = si + 1;
+  out(""); out("═".repeat(58), "sys"); out(`INCIDENT ${si+1}/6 · ${S.title}`, "big"); out("═".repeat(58), "sys");
+  busy = true; outSlow(S.alert, "alert", () => { out(`Available tools: ${S.help.join(" · ")}  (+ help, hint, diagnose <attack>)`, "sys"); busy = false; });
+}
+function finishStage(){
+  const pts = Math.max(40, pool); score += pts; CY.$("#sc").textContent = score; CY.beep("win");
+  out(`>>> INCIDENT CLOSED · +${pts} pts`, "big");
+  si++;
+  busy = true;
+  if (si < STAGES.length) setTimeout(startStage, 600);
+  else { over = true; out(""); out("06:00 · Day shift arrives. You survived the night.", "big"); setTimeout(() => CY.gameOver("nightshift", score, { again: () => location.reload() }), 900); }
+}
+function run(raw){
+  const c = raw.trim(); if (!c) return;
+  out(`${CY.$("#ps").textContent} ${c}`, "me"); hist.push(c); hp = hist.length;
+  const lc = c.toLowerCase().replace(/\s+/g, " ");
+  if (lc === "clear" || lc === "cls") { T.innerHTML = ""; return; }
+  if (lc === "menu" || lc === "exit") { location.href = "index.html"; return; }
+  if (over) { out("Shift over. Type 'menu' to exit.", "sys"); return; }
+  const S = STAGES[si];
+  if (lc === "help" || lc === "?") { out(`GLOBAL: help · hint · ticket · score · clear · menu\nTOOLS FOR THIS INCIDENT: ${S.help.join(" · ")}\nACTIONS: diagnose <attack> · plus whatever the last confirmation tells you to do`, "sys"); return; }
+  if (lc === "ticket") { S.alert.forEach(a => out(a, "alert")); return; }
+  if (lc === "score") { out(`Score ${score} · this incident worth up to ${pool}`, "sys"); return; }
+  if (lc === "whoami") { const p = CY.player(); out(p ? `${p.name} [${p.section}] — night-shift network technician` : "unknown operator", "sys"); return; }
+  if (lc === "hint") {
+    if (hintIdx >= S.hints.length) { out("No more hints for this incident.", "sys"); return; }
+    pool -= 40; out(`HINT (−40): ${S.hints[hintIdx++]}`, "alert"); CY.beep("key"); return;
+  }
+  if (S.cmds[lc] !== undefined) { out(S.cmds[lc]); CY.beep("key"); return; }
+  const st = S.steps[step];
+  const r = st.test(c);
+  if (r === true) { CY.beep("ok"); out(st.ok, "alert"); step++; if (step >= S.steps.length) finishStage(); return; }
+  if (r === false) { if (st.graded) pool -= 25; CY.beep("bad"); out(st.bad || "That didn't work.", "err"); return; }
+  if (/^diagnose/i.test(c)) { out("You've already diagnosed this one. Follow the instruction above.", "sys"); return; }
+  CY.beep("bad"); out(`Bad command or file name: '${c.split(" ")[0]}'. Type help.`, "err");
+}
+IN.addEventListener("keydown", e => {
+  if (e.key === "Enter") { if (busy) return; run(IN.value); IN.value = ""; }
+  if (e.key === "ArrowUp") { e.preventDefault(); if (hp > 0) IN.value = hist[--hp]; }
+  if (e.key === "ArrowDown") { e.preventDefault(); if (hp < hist.length - 1) IN.value = hist[++hp]; else { hp = hist.length; IN.value = ""; } }
+});
+T.addEventListener("click", () => IN.focus());
+(async () => {
+  outSlow([
+    "ADAMS COUNTY HOSPITAL — NETWORK OPERATIONS CENTER",
+    "Night shift 02:00–06:00 · You are the only technician on duty.",
+    "Six incidents will hit your console tonight. Investigate with the tools listed,",
+    "name the attack with: diagnose <attack>, then apply the fix the system asks for.",
+    "Each incident is worth 160 pts (the last one 200). Hints −40. Wrong calls −25.",
+    ""
+  ], "sys", async () => { await CY.ensurePlayer(); IN.focus(); startStage(); });
+})();
+</script>
+</body>
+</html>

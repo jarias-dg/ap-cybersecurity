@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23000%22/%3E%3Ctext x=%222%22 y=%2213%22 font-family=%22monospace%22 font-size=%2213%22 fill=%22%233dff6e%22%3E%3E_%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DEEP SCAN — Unit 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cyber.css">
+<script src="../assets/config.js"></script>
+<script src="../assets/core.js"></script>
+<style>
+  .depth{display:flex;flex-direction:column-reverse;gap:4px;margin:8px 0}
+  .lvl{display:flex;justify-content:space-between;border:1px solid var(--g-dark);padding:3px 10px;font-family:var(--dos);font-size:21px;color:var(--g-dim);text-shadow:none}
+  .lvl.hit{background:var(--g);color:#000}
+  .lvl.t5{border-color:var(--amber)}
+  .lvl.t5.hit{background:var(--amber)}
+  .q{font-family:var(--dos);font-size:36px;line-height:1.15;color:var(--g-hi);margin:6px 0 14px}
+  .ans-board .tier{margin:8px 0}
+  .ans-board .tier b{font-family:var(--dos);font-weight:400;font-size:21px;display:inline-block;min-width:170px}
+  .you{background:var(--g);color:#000;text-shadow:none;padding:0 4px}
+  #answer{font-size:24px;text-transform:uppercase}
+  .tierbadge{font-family:var(--dos);font-size:46px;line-height:1}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>DEEP SCAN</h1>
+  <p class="dim mt0">7 prompts · 25 seconds each · one answer per prompt. Any correct answer scores, but <b class="hi">the deeper the knowledge, the higher your tier</b>.</p>
+
+  <div id="intro" class="win"><div class="title">HOW THE SCAN WORKS</div>
+    <div class="grid g2">
+      <div>
+        <p class="mt0">Each prompt has many right answers. Basic answers keep you near the surface. Precise, expert answers dive deep.</p>
+        <p>Example: <i class="hi">"Name an attack that hurts AVAILABILITY."</i><br>
+        "DoS" → <span class="hi">ENTHUSIAST</span> (10) · "Smurf attack" → <span class="hi">NETRUNNER</span> (75) · "Wireless jamming" → <span class="amber">ELITE HACKER</span> (100)</p>
+        <p class="dim small">Spelling is forgiven a little. After each prompt you'll see every accepted answer — that's where the studying happens.</p>
+        <button class="btn primary" id="start">BEGIN DIVE</button>
+      </div>
+      <div class="depth" id="legend"></div>
+    </div>
+  </div>
+
+  <div id="game" class="hidden">
+    <div class="hud"><span><span class="lbl">PROMPT </span><span id="n">1</span>/7</span><span><span class="lbl">SCORE </span><span id="sc">0</span></span><span style="flex:1"></span><span><span class="lbl">T-</span><span id="tm">25</span>s</span></div>
+    <div class="bar" id="bar"><i id="barI" style="width:100%"></i></div>
+    <div class="win"><div class="title" id="qtitle">PROMPT</div>
+      <div class="q" id="q"></div>
+      <div id="ask">
+        <div class="prompt-line"><span class="ps">&gt;</span><input id="answer" type="text" autocomplete="off" spellcheck="false" placeholder="type your answer + ENTER"></div>
+        <p class="dim small">ENTER to submit · empty answer = pass</p>
+      </div>
+      <div id="reveal" class="hidden">
+        <div class="grid g2">
+          <div class="center"><div class="dim" id="yourAns"></div><div class="tierbadge" id="tierName"></div><div class="big" id="tierPts"></div><div class="small dim" id="why"></div></div>
+          <div class="depth" id="depth"></div>
+        </div>
+        <hr><div class="ans-board" id="board"></div>
+        <button class="btn primary" id="next">NEXT PROMPT ▸</button>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+CY.mountChrome({ title: "DEEP SCAN" });
+const TIERS = [
+  null,
+  { n: "ENTHUSIAST", p: 10 },
+  { n: "SCRIPT KIDDIE", p: 25 },
+  { n: "DOS COWBOY", p: 50 },
+  { n: "NETRUNNER", p: 75 },
+  { n: "ELITE HACKER", p: 100 }
+];
+// each answer: [tier, label, aliases...]
+const BANK = [
+ { q: "Name an attack that hurts AVAILABILITY on a network.", a: [
+   [1,"DoS","dos","denialofservice","denialofserviceattack"],
+   [2,"DDoS","ddos","distributeddenialofservice"],
+   [3,"ICMP / ping flood","icmpflood","pingflood","flood","flooding"],
+   [4,"Smurf attack","smurf"],
+   [5,"Wireless jamming","jamming","jam","wirelessjamming","rfjamming"] ] },
+ { q: "Name a way an attacker can INTERCEPT traffic on a LAN.", a: [
+   [1,"Sniffing / eavesdropping","sniffing","packetsniffing","eavesdropping","sniff"],
+   [2,"Man-in-the-middle / on-path","maninthemiddle","mitm","onpath","onpathattack"],
+   [3,"Evil twin","eviltwin"],
+   [3,"Rogue access point","rogueaccesspoint","rogueap","roguewap"],
+   [4,"ARP poisoning / spoofing","arppoisoning","arpspoofing","arp","arpcachepoisoning"],
+   [4,"MAC spoofing","macspoofing"],
+   [5,"MAC flooding (switch fails open)","macflooding","macflood","failopen","camtableoverflow"] ] },
+ { q: "Name something a VPN POLICY should include.", a: [
+   [1,"Encryption","encryption","encrypt"],
+   [1,"Authentication / passwords","authentication","password","passwords","login"],
+   [2,"Multi-factor authentication","mfa","multifactor","multifactorauthentication","2fa","twofactor"],
+   [3,"List of roles allowed to use it","roles","allowedroles","listofroles","whocanuse","approvedusers","userroles"],
+   [4,"Public/private key authentication","publicprivatekey","publickey","privatekey","keypair","certificates","publicandprivatekeys"],
+   [5,"No split tunneling / full tunneling","nosplittunneling","splittunneling","fulltunneling","fulltunnel","prohibitsplittunneling","bansplittunneling"] ] },
+ { q: "Name a setting that HARDENS a wireless access point.", a: [
+   [1,"Turn on encryption / WPA2","encryption","wpa2","password","strongpassword"],
+   [2,"WPA3","wpa3"],
+   [3,"MAC filtering","macfiltering","macfilter","macallowlist","macwhitelist"],
+   [3,"AES with a minimum key length","aes"],
+   [4,"Disable beacon frames / hide SSID","disablebeaconframes","beaconframes","beacon","hidessid","hidethessid","disablessidbroadcast","disablebeacon"],
+   [4,"Disable WPS","disablewps","wps"],
+   [4,"Reduce transmit power / aim signal","reducetransmitpower","transmitpower","signalstrength","reducesignal","directionalantenna","signaldirection","lowerpower"],
+   [5,"EAP via an authentication server","eap","authenticationserver","radius","8021x","extensibleauthenticationprotocol"] ] },
+ { q: "Name a technique for SEGMENTING a network.", a: [
+   [1,"Firewalls / firewall zones","firewall","firewalls","firewallzones"],
+   [2,"Subnetting","subnet","subnetting","subnets"],
+   [3,"VLANs","vlan","vlans","virtuallan"],
+   [4,"DMZ","dmz","demilitarizedzone"],
+   [5,"Screened subnet","screenedsubnet"] ] },
+ { q: "Name a TYPE of firewall.", a: [
+   [1,"Network / perimeter / boundary firewall","network","networkfirewall","perimeter","perimeterfirewall","boundaryfirewall","boundary","hardwarefirewall"],
+   [2,"Host-based / software firewall","hostbased","hostbasedfirewall","softwarefirewall"],
+   [2,"Packet-filtering firewall","packetfiltering","packetfilter"],
+   [3,"Stateless firewall","stateless","statelessfirewall"],
+   [3,"Stateful firewall","stateful","statefulfirewall"],
+   [4,"Next-generation firewall (NGFW)","ngfw","nextgen","nextgenerationfirewall","nextgeneration","nextgenfirewall"],
+   [5,"Dynamic packet filtering (= stateful)","dynamicpacketfiltering","dynamicpacketfilter"] ] },
+ { q: "Name a criterion an ACL rule can FILTER on.", a: [
+   [1,"IP address","ip","ipaddress","ipaddresses"],
+   [1,"Port","port","portnumber","ports"],
+   [2,"Source or destination IP","sourceip","destinationip","source","destination","sourceaddress","destinationaddress"],
+   [2,"Protocol","protocol","tcp","udp","icmp"],
+   [3,"Direction (inbound / outbound)","direction","inbound","outbound"],
+   [4,"Service","service","services"],
+   [5,"Application","application","app","applicationtype"] ] },
+ { q: "Name an AUTOMATED tool that detects network attacks.", a: [
+   [1,"IDS","ids","intrusiondetectionsystem","intrusiondetection"],
+   [2,"IPS","ips","intrusionpreventionsystem","intrusionprevention"],
+   [2,"NIDS","nids","networkintrusiondetectionsystem"],
+   [3,"NIPS","nips","networkintrusionpreventionsystem"],
+   [3,"Next-generation firewall","ngfw","nextgenerationfirewall"],
+   [4,"SIEM","siem","securityinformationandeventmanagement"],
+   [5,"AI threat-detection model","ai","artificialintelligence","machinelearning","aithreatdetection","aidetection","ml"] ] },
+ { q: "Name a NETWORK-BASED indicator of compromise (IoC).", a: [
+   [1,"Unusual spike in traffic","spike","trafficspike","unusualtraffic","spikeintraffic","hightraffic"],
+   [2,"Unexpected slowdown","slowdown","slowtraffic","slownetwork"],
+   [2,"Port / network scan","portscan","networkscan","scan","scanning","portscanning","unauthorizedscan"],
+   [3,"Connection to a known malicious IP","maliciousip","knownmaliciousip","badip","connectiontomaliciousip"],
+   [4,"Duplicate MAC address in ARP traffic","duplicatemac","duplicatemacaddress","unusualarp"],
+   [4,"ICMP requests to the broadcast address","icmpbroadcast","icmptobroadcast","pingbroadcast"],
+   [4,"Duplicate SSID / unknown BSSID","duplicatessid","unknownbssid","suspiciousssid"],
+   [5,"Mismatched port-application traffic","mismatchedport","portmismatch","mismatchedportapplication","wrongport","portapplicationmismatch"] ] },
+ { q: "Name a factor for CHOOSING or EVALUATING a detection method.", a: [
+   [1,"Cost","cost","price","budget"],
+   [1,"Speed","speed","fast","speedofdetection"],
+   [2,"False positive rate","falsepositive","falsepositives","falsepositiverate"],
+   [3,"False negative rate","falsenegative","falsenegatives","falsenegativerate"],
+   [3,"Traffic volume","trafficvolume","volume","amountoftraffic"],
+   [4,"Traffic consistency","trafficconsistency","consistency","predictability","consistenttraffic"],
+   [4,"Network sensitivity / criticality","sensitivity","networksensitivity","criticality"],
+   [5,"Likelihood of novel attacks","novelattacks","likelihoodofnovelattacks","newattacks","zeroday","novel"] ] },
+ { q: "Name something a ROUTER or SWITCH security policy can require.", a: [
+   [1,"A firewall","firewall","requirefirewall"],
+   [1,"Strong passwords","strongpasswords","password","passwords"],
+   [2,"Use SSH instead of Telnet","ssh","sshonly"],
+   [3,"Disable unnecessary services / Telnet","disabletelnet","telnet","disableunnecessaryservices","unnecessaryservices"],
+   [3,"MAC filtering","macfiltering","macfilter"],
+   [4,"Port security","portsecurity"],
+   [5,"Ban local accounts; use an auth server","banlocalaccounts","nolocalaccounts","authenticationserver","localaccounts","banlocaluseraccounts","approvedauthenticationserver"] ] },
+ { q: "Name a way to DETECT or LOCATE an evil twin.", a: [
+   [1,"Scan the Wi-Fi networks","scan","wifiscan","scanwifi","wirelessscan","scanning"],
+   [2,"Look for a duplicate / look-alike SSID","duplicatessid","similarssid","suspiciousssid","samessid","lookalikessid"],
+   [3,"Check the AP inventory","inventory","apinventory","checkinventory","accesspointinventory"],
+   [4,"Unknown BSSID / AP MAC","bssid","unknownbssid","differentbssid"],
+   [4,"Wireless IDS (WIDS)","wids","wirelessids","wirelessintrusiondetection"],
+   [5,"Signal triangulation","triangulation","signaltriangulation","triangulate"] ] },
+ { q: "Name an attack someone can launch by plugging into an OPEN switch port.", a: [
+   [1,"DoS","dos","denialofservice"],
+   [2,"Packet sniffing","sniffing","packetsniffing","eavesdropping"],
+   [3,"MAC flooding","macflooding","macflood"],
+   [3,"ARP poisoning","arppoisoning","arpspoofing"],
+   [4,"MAC spoofing","macspoofing"],
+   [5,"Plug in a rogue access point","rogueaccesspoint","rogueap","roguewap","rogue"] ] },
+ { q: "Name a WIRELESS security protocol or standard (secure or broken!).", a: [
+   [1,"WPA2","wpa2"],
+   [2,"WPA3","wpa3"],
+   [2,"WPA (original)","wpa"],
+   [3,"WEP","wep","wiredequivalentprivacy"],
+   [4,"WPS","wps","wifiprotectedsetup"],
+   [4,"AES","aes","advancedencryptionstandard"],
+   [5,"EAP","eap","extensibleauthenticationprotocol","8021x"] ] }
+];
+const WHY = {1:"Surface level. Correct, but every scanner finds this.",2:"Getting warmer — a more specific answer.",3:"Solid technical depth.",4:"Deep knowledge. Most players never reach here.",5:"One in a krillion. You found the expert answer."};
+
+function legend(target, hit){
+  CY.$(target).innerHTML = TIERS.slice(1).map((t,i) => `<div class="lvl t${i+1} ${hit===i+1?"hit":""}"><span>${"▼".repeat(i+1)} ${t.n}</span><span>${t.p}</span></div>`).join("") + `<div class="lvl ${hit===0?"hit":""}" style="border-style:dashed"><span>✕ NO SIGNAL</span><span>0</span></div>`;
+}
+legend("#legend");
+
+function match(input, item){
+  const n = CY.norm(input); if (!n) return null;
+  let best = null, bestLen = 0;
+  item.a.forEach((ans, idx) => {
+    ans.slice(2).forEach(al => {
+      const hit = n === al || (al.length >= 3 && n.includes(al)) || CY.close(n, al);
+      if (hit && (al.length > bestLen || (al.length === bestLen && ans[0] > best[0]))) { best = ans; bestLen = al.length; }
+    });
+  });
+  return best;
+}
+
+let run = [], i = 0, score = 0, timer = null, left = 25, done = false;
+CY.$("#start").onclick = async () => { await CY.ensurePlayer(); start(); };
+function start(){
+  run = CY.sample(BANK, 7); i = 0; score = 0;
+  CY.$("#intro").classList.add("hidden"); CY.$("#game").classList.remove("hidden");
+  ask();
+}
+function ask(){
+  done = false; left = 25;
+  CY.$("#n").textContent = i+1; CY.$("#sc").textContent = score;
+  CY.$("#qtitle").textContent = `PROMPT ${i+1} OF 7`;
+  CY.$("#q").textContent = run[i].q;
+  CY.$("#ask").classList.remove("hidden"); CY.$("#reveal").classList.add("hidden");
+  const a = CY.$("#answer"); a.value = ""; a.focus();
+  tick(); clearInterval(timer); timer = setInterval(() => { left -= .1; tick(); if (left <= 0) submit(); }, 100);
+}
+function tick(){
+  const s = Math.max(0, left);
+  CY.$("#tm").textContent = Math.ceil(s);
+  const b = CY.$("#bar"); CY.$("#barI").style.width = (100*s/25) + "%";
+  b.className = "bar" + (s < 5 ? " crit" : s < 10 ? " warn" : "");
+}
+function submit(){
+  if (done) return; done = true; clearInterval(timer);
+  const val = CY.$("#answer").value.trim();
+  const m = match(val, run[i]);
+  const t = m ? m[0] : 0;
+  const pts = t ? TIERS[t].p : 0;
+  score += pts;
+  CY.beep(t >= 4 ? "win" : t ? "ok" : "bad");
+  CY.$("#yourAns").textContent = val ? `YOU: "${val.toUpperCase()}"` : (left <= 0 ? "TIME OUT" : "PASSED");
+  CY.$("#tierName").innerHTML = t ? `<span class="${t===5?"amber":"hi"}">${TIERS[t].n}</span>` : `<span class="red">NO SIGNAL</span>`;
+  CY.$("#tierPts").textContent = `+${pts} pts`;
+  CY.$("#why").textContent = t ? WHY[t] : (val ? "That answer isn't on the accepted list for this prompt — check the board below." : "");
+  legend("#depth", t);
+  const byTier = {};
+  run[i].a.forEach(x => (byTier[x[0]] = byTier[x[0]] || []).push(x));
+  CY.$("#board").innerHTML = `<p class="dim mt0">ACCEPTED ANSWERS</p>` + [5,4,3,2,1].filter(k => byTier[k]).map(k =>
+    `<div class="tier"><b class="${k===5?"amber":""}">${TIERS[k].n}</b> ${byTier[k].map(x => x === m ? `<span class="you">${CY.esc(x[1])}</span>` : CY.esc(x[1])).join(" · ")}</div>`).join("");
+  CY.$("#ask").classList.add("hidden"); CY.$("#reveal").classList.remove("hidden");
+  CY.$("#sc").textContent = score;
+  CY.$("#next").textContent = i === 6 ? "FINISH DIVE ▸" : "NEXT PROMPT ▸";
+  setTimeout(() => CY.$("#next").focus(), 50);
+}
+CY.$("#answer").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
+CY.$("#next").onclick = () => { i++; if (i < 7) ask(); else CY.gameOver("deepscan", score, { again: start }); };
+</script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23000%22/%3E%3Ctext x=%222%22 y=%2213%22 font-family=%22monospace%22 font-size=%2213%22 fill=%22%233dff6e%22%3E%3E_%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CRYPTIC.SYS — Unit 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cyber.css">
+<script src="../assets/config.js"></script>
+<script src="../assets/core.js"></script>
+<style>
+  .clue{font-family:var(--dos);font-size:40px;line-height:1.15;color:var(--g-hi);margin:10px 0 18px}
+  .clue .def{text-decoration:underline;text-decoration-color:var(--amber);text-underline-offset:6px}
+  .clue .ind{color:var(--cyan)}
+  .boxes{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 16px}
+  .boxes .gap{width:18px}
+  .boxes input{width:46px;height:54px;text-align:center;font-family:var(--dos);font-size:36px;text-transform:uppercase;padding:0;background:#000;border:1px solid var(--g-dim);color:var(--g-hi)}
+  .boxes input.given{border-color:var(--amber);color:var(--amber)}
+  .boxes input.right{background:var(--g);color:#000;text-shadow:none}
+  .boxes input.wrong{border-color:var(--red);color:var(--red)}
+  .hints button{margin-right:6px}
+  .expl{border-left:3px solid var(--amber);padding:6px 12px;margin-top:10px}
+  @media (max-width:640px){.boxes input{width:34px;height:42px;font-size:26px}.clue{font-size:30px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>CRYPTIC.SYS</h1>
+  <p class="dim mt0">6 clues per run · 100 pts each · hints cost points.</p>
+
+  <div id="intro" class="win"><div class="title">HOW TO READ A CRYPTIC CLUE</div>
+    <p class="mt0">Every clue has two parts glued together: a <b class="amber">DEFINITION</b> (always at the very start or the very end) and some <b class="cyan">WORDPLAY</b> that builds the same answer another way. The number in brackets is the letter count.</p>
+    <pre class="term">Submarine catch gives a network slice (6)
+
+<span class="amber">definition</span>  → "a network slice"
+<span class="cyan">wordplay</span>    → SUB (submarine) + NET (catch)   =  SUBNET</pre>
+    <p><b>Common tricks:</b> anagrams (signalled by words like <i>wildly, broken, stirred</i>) · charades (pieces in a row: A + B) · containers (one word put <i>in</i> another) · double definitions · abbreviations (fifty = L, energy = E, south = S).</p>
+    <p class="dim small">Hints: <b>DEFINITION</b> −20 · <b>WORDPLAY</b> −20 · <b>LETTER</b> −15 each · minimum 10 pts if you solve it.</p>
+    <button class="btn primary" id="start">DECRYPT</button>
+  </div>
+
+  <div id="game" class="hidden">
+    <div class="hud"><span><span class="lbl">CLUE </span><span id="n">1</span>/6</span><span><span class="lbl">THIS CLUE </span><span id="worth">100</span></span><span><span class="lbl">TOTAL </span><span id="sc">0</span></span></div>
+    <div class="win"><div class="title" id="ct">CLUE</div>
+      <div class="clue" id="clue"></div>
+      <div class="boxes" id="boxes"></div>
+      <div class="hints" id="hints">
+        <button class="btn primary" id="check">CHECK</button>
+        <button class="btn sm" id="hDef">DEFINITION −20</button>
+        <button class="btn sm" id="hWp">WORDPLAY −20</button>
+        <button class="btn sm" id="hLet">LETTER −15</button>
+        <button class="btn sm ghost" id="give">GIVE UP</button>
+      </div>
+      <div id="hintTxt"></div>
+      <div id="after" class="hidden"><div class="expl" id="expl"></div><button class="btn primary" id="next">NEXT ▸</button></div>
+    </div>
+  </div>
+</main>
+<script>
+CY.mountChrome({ title: "CRYPTIC.SYS" });
+// def: exact definition substring; ind: indicator substring (optional); hint: wordplay nudge; ex: full parse
+const CLUES = [
+ { c:"Wildly, Mr Fus launches a broadcast attack (5)", a:"SMURF", def:"a broadcast attack", ind:"Wildly", hint:"Anagram: shuffle the letters of MR FUS.", ex:"MRFUS rearranged (\"wildly\") = SMURF — the DoS that pings the broadcast address with the victim's spoofed address." },
+ { c:"Van carrying fifty makes a logical network (4)", a:"VLAN", def:"a logical network", ind:"carrying", hint:"Container: a vehicle 'carries' the Roman numeral for fifty.", ex:"VAN carrying L (fifty) = V-L-AN → VLAN, a switch-made logical network." },
+ { c:"Fake south, then a sudden vanishing (5)", a:"SPOOF", def:"Fake", hint:"Charade: an abbreviation for south + a sound for something disappearing.", ex:"S (south) + POOF (sudden vanishing) = SPOOF — e.g. MAC spoofing." },
+ { c:"Rouge stirred — like an unauthorized access point (5)", a:"ROGUE", def:"like an unauthorized access point", ind:"stirred", hint:"Anagram of ROUGE.", ex:"ROUGE 'stirred' = ROGUE. A rogue AP plugged into an open port bypasses the firewall." },
+ { c:"Submarine catch gives a network slice (6)", a:"SUBNET", def:"a network slice", hint:"Charade: short for submarine + something that catches fish.", ex:"SUB + NET = SUBNET — splitting by IP range contains a breach." },
+ { c:"Sack barrier that filters traffic (8)", a:"FIREWALL", def:"that filters traffic", hint:"Charade: 'sack' as in dismiss from a job + a barrier.", ex:"FIRE (sack) + WALL (barrier) = FIREWALL." },
+ { c:"Preserve a vase: that's wireless interference (7)", a:"JAMMING", def:"wireless interference", hint:"Charade: a fruit preserve + a famous Chinese dynasty's vase.", ex:"JAM (preserve) + MING (vase) = JAMMING — a DoS on the radio band." },
+ { c:"Energy in bacon announces an SSID (6)", a:"BEACON", def:"announces an SSID", ind:"in", hint:"Container: E (energy) goes inside BACON.", ex:"B(E)ACON = BEACON — the frame an AP broadcasts. Disable it to hide the network." },
+ { c:"Smell packets on the wire (5)", a:"SNIFF", def:"Smell", hint:"Double definition: one everyday meaning, one network meaning.", ex:"SNIFF = smell, and to sniff = capture packets in transit (eavesdropping)." },
+ { c:"Later, scrambled, the IDS sends a warning (5)", a:"ALERT", def:"a warning", ind:"scrambled", hint:"Anagram of LATER.", ex:"LATER scrambled = ALERT — what a NIDS raises when it detects an attack." },
+ { c:"Semi broken tool that correlates every log (4)", a:"SIEM", def:"tool that correlates every log", ind:"broken", hint:"Anagram of SEMI.", ex:"SEMI 'broken' = SIEM — security information and event management." },
+ { c:"Bottom row records normal activity (8)", a:"BASELINE", def:"records normal activity", hint:"Charade: another word for bottom + another word for row.", ex:"BASE (bottom) + LINE (row) = BASELINE — what anomaly-based detection compares against." },
+ { c:"Burrow for VPN traffic (6)", a:"TUNNEL", def:"VPN traffic", hint:"Double definition: what a mole digs / what VPN traffic travels through.", ex:"TUNNEL: a burrow, and the encrypted path a VPN creates. Policies ban SPLIT tunneling." },
+ { c:"Harbour where TCP services listen (4)", a:"PORT", def:"where TCP services listen", hint:"Double definition: a place for ships / a numbered endpoint (22, 80, 443…).", ex:"PORT: a harbour, and a logical port number used in ACL rules." },
+ { c:"Phone briefly, then mesh — a plain-text service to disable (6)", a:"TELNET", def:"a plain-text service to disable", hint:"Charade: a short form of telephone + a mesh.", ex:"TEL (phone, briefly) + NET (mesh) = TELNET — sends passwords in plain text, so policies disable it." },
+ { c:"Wicked double copies the guest SSID (4,4)", a:"EVIL TWIN", def:"copies the guest SSID", hint:"Charade: a synonym for wicked + a synonym for double.", ex:"EVIL (wicked) + TWIN (double) = EVIL TWIN — a rogue AP with the same SSID." },
+ { c:"Tidal surge overwhelms the switch table (5)", a:"FLOOD", def:"overwhelms the switch table", hint:"Double definition: water rising / what MAC _____ing does to a switch.", ex:"FLOOD: a tidal surge, and MAC flooding fills the switch's MAC table so it fails open." },
+ { c:"Pin with grabber's initial makes an echo request (4)", a:"PING", def:"an echo request", ind:"initial", hint:"Charade: PIN + the first letter of 'grabber'.", ex:"PIN + G (grabber's initial) = PING — an ICMP echo request. Smurf attacks aim floods of these at the broadcast address." }
+];
+
+let run = [], i = 0, total = 0, worth = 100, cl, revealed = new Set(), solved = false, defShown = false, wpShown = false;
+CY.$("#start").onclick = async () => { await CY.ensurePlayer(); start(); };
+function start(){ run = CY.sample(CLUES, 6); i = 0; total = 0; CY.$("#intro").classList.add("hidden"); CY.$("#game").classList.remove("hidden"); load(); }
+function paintClue(){
+  let h = CY.esc(cl.c);
+  if (defShown) h = h.replace(CY.esc(cl.def), `<span class="def">${CY.esc(cl.def)}</span>`);
+  if (wpShown && cl.ind) h = h.replace(new RegExp("\\b" + CY.esc(cl.ind) + "\\b"), `<span class="ind">${CY.esc(cl.ind)}</span>`);
+  CY.$("#clue").innerHTML = h;
+}
+function load(){
+  cl = run[i]; worth = 100; revealed = new Set(); solved = false; defShown = false; wpShown = false;
+  CY.$("#n").textContent = i+1; CY.$("#sc").textContent = total; CY.$("#worth").textContent = worth;
+  CY.$("#ct").textContent = `CLUE ${i+1} OF 6`;
+  paintClue();
+  const b = CY.$("#boxes"); b.innerHTML = "";
+  [...cl.a].forEach((ch, k) => {
+    if (ch === " ") { b.appendChild(CY.el("span", { class: "gap" })); return; }
+    const inp = CY.el("input", { maxlength: "1", "data-k": k, autocomplete: "off", "aria-label": "letter " + (k+1) });
+    b.appendChild(inp);
+  });
+  const ins = CY.$$("#boxes input");
+  ins.forEach((inp, k) => {
+    inp.addEventListener("input", () => { inp.value = inp.value.replace(/[^a-z]/gi, "").toUpperCase(); inp.classList.remove("wrong"); if (inp.value && ins[k+1]) ins[k+1].focus(); CY.beep("key"); });
+    inp.addEventListener("keydown", e => {
+      if (e.key === "Backspace" && !inp.value && ins[k-1]) { ins[k-1].focus(); ins[k-1].value = ""; e.preventDefault(); }
+      if (e.key === "ArrowLeft" && ins[k-1]) ins[k-1].focus();
+      if (e.key === "ArrowRight" && ins[k+1]) ins[k+1].focus();
+      if (e.key === "Enter") { e.preventDefault(); check(); }
+    });
+  });
+  ins[0].focus();
+  CY.$("#hintTxt").innerHTML = ""; CY.$("#after").classList.add("hidden"); CY.$("#hints").classList.remove("hidden");
+  ["#hDef","#hWp","#hLet"].forEach(s => CY.$(s).disabled = false);
+}
+function cost(n){ worth = Math.max(10, worth - n); CY.$("#worth").textContent = worth; CY.beep("key"); }
+CY.$("#hDef").onclick = () => { if (defShown) return; defShown = true; cost(20); paintClue(); CY.$("#hDef").disabled = true; CY.$("#hintTxt").innerHTML += `<p class="amber">DEFINITION: the underlined part — "${CY.esc(cl.def)}".</p>`; };
+CY.$("#hWp").onclick = () => { if (wpShown) return; wpShown = true; cost(20); paintClue(); CY.$("#hWp").disabled = true; CY.$("#hintTxt").innerHTML += `<p class="cyan">WORDPLAY: ${CY.esc(cl.hint)}</p>`; };
+CY.$("#hLet").onclick = () => {
+  const ins = CY.$$("#boxes input"); const letters = cl.a.replace(/ /g, "");
+  const free = ins.map((x, k) => k).filter(k => !revealed.has(k) && ins[k].value !== letters[k]);
+  if (!free.length) return;
+  const k = free[Math.floor(Math.random() * free.length)];
+  revealed.add(k); ins[k].value = letters[k]; ins[k].classList.add("given"); ins[k].readOnly = true;
+  cost(15);
+  if (revealed.size >= letters.length - 1) CY.$("#hLet").disabled = true;
+};
+function check(){
+  if (solved) return;
+  const ins = CY.$$("#boxes input"); const letters = cl.a.replace(/ /g, "");
+  const guess = ins.map(x => x.value).join("");
+  if (guess.length < letters.length) { CY.$("#boxes").classList.add("flash-bad"); setTimeout(() => CY.$("#boxes").classList.remove("flash-bad"), 500); CY.beep("bad"); return; }
+  if (guess === letters) return finish(true);
+  ins.forEach((x, k) => { if (x.value !== letters[k]) x.classList.add("wrong"); });
+  cost(5); CY.beep("bad");
+  CY.$("#boxes").classList.add("flash-bad"); setTimeout(() => CY.$("#boxes").classList.remove("flash-bad"), 500);
+}
+function finish(ok){
+  solved = true;
+  const ins = CY.$$("#boxes input"); const letters = cl.a.replace(/ /g, "");
+  ins.forEach((x, k) => { x.value = letters[k]; x.classList.remove("wrong"); x.classList.add(ok ? "right" : "given"); x.readOnly = true; });
+  const pts = ok ? worth : 0; total += pts;
+  CY.beep(ok ? "ok" : "bad");
+  defShown = true; wpShown = true; paintClue();
+  CY.$("#expl").innerHTML = `<p class="mt0 ${ok ? "hi" : "red"}">${ok ? "DECRYPTED +" + pts : "NOT CRACKED · +0"}</p><p class="mb0">${CY.esc(cl.ex)}</p>`;
+  CY.$("#hints").classList.add("hidden"); CY.$("#after").classList.remove("hidden");
+  CY.$("#sc").textContent = total; CY.$("#next").textContent = i === 5 ? "FINISH ▸" : "NEXT ▸"; setTimeout(() => CY.$("#next").focus(), 50);
+}
+CY.$("#check").onclick = check;
+CY.$("#give").onclick = () => finish(false);
+CY.$("#next").onclick = () => { i++; if (i < 6) load(); else CY.gameOver("cryptic", total, { again: start }); };
+</script>
+</body>
+</html>

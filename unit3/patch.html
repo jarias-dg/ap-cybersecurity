@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23000%22/%3E%3Ctext x=%222%22 y=%2213%22 font-family=%22monospace%22 font-size=%2213%22 fill=%22%233dff6e%22%3E%3E_%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PATCH.EXE — Unit 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cyber.css">
+<script src="../assets/config.js"></script>
+<script src="../assets/core.js"></script>
+<style>
+  .def{font-size:20px;line-height:2.2}
+  .def input{font-size:18px;padding:2px 6px;border:0;border-bottom:2px solid var(--g);background:#000;text-align:center;text-transform:lowercase}
+  .def input.ok{border-color:var(--g-hi);background:var(--g);color:#000;text-shadow:none}
+  .def input.no{border-color:var(--red);color:var(--red)}
+  .def .fix{color:var(--amber);font-size:15px;margin-left:4px}
+  .term{font-family:var(--dos);font-size:38px;color:var(--amber);line-height:1}
+  .bank span{display:inline-block;border:1px dashed var(--g-dim);padding:0 8px;margin:3px;color:var(--g-dim)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>PATCH.EXE</h1>
+  <p class="dim mt0">The definitions file is corrupted. Restore the missing bytes. 8 definitions · 100 pts each.</p>
+  <div id="intro" class="win"><div class="title">INSTRUCTIONS</div>
+    <p class="mt0">Type the missing word in each blank (spelling is forgiven a little). <kbd>TAB</kbd> moves to the next blank, <kbd>ENTER</kbd> checks.</p>
+    <p>Each definition is worth 100, split across its blanks. <b>?</b> reveals the first letter of a blank (−10). <b>WORD BANK</b> shows the missing words, shuffled with decoys (−25).</p>
+    <button class="btn primary" id="start">RUN PATCH</button>
+  </div>
+  <div id="game" class="hidden">
+    <div class="hud"><span><span class="lbl">FILE </span><span id="n">1</span>/8</span><span><span class="lbl">SCORE </span><span id="sc">0</span></span></div>
+    <div class="win"><div class="title" id="tt">DEF</div>
+      <div class="term" id="term"></div>
+      <div class="def" id="def"></div>
+      <div class="bank hidden" id="bank"></div>
+      <div id="ctl"><button class="btn primary" id="check">CHECK</button><button class="btn sm" id="bankBtn">WORD BANK −25</button></div>
+      <div id="res" class="hidden"><p id="resTxt" class="big"></p><button class="btn primary" id="next">NEXT ▸</button></div>
+    </div>
+  </div>
+</main>
+<script>
+CY.mountChrome({ title: "PATCH.EXE" });
+// {answer|alt} marks a blank
+const DEFS = [
+ ["ARP poisoning","An attacker sends falsified {ARP} replies so the default {gateway} links a target's {IP} address to the attacker's {MAC} address — an example of an {on-path|man-in-the-middle|mitm} attack."],
+ ["MAC flooding","An attacker sends a {switch} many Ethernet {frames}, each with a different MAC address, until its MAC address {table} is full and it starts {broadcasting|broadcast} every frame."],
+ ["DNS poisoning","An attacker pretends to be an authoritative name server and plants a fake DNS {record}, redirecting users to a malicious website built for {credential} harvesting."],
+ ["Smurf attack","A {denial} of service attack that sends {ICMP} requests with the victim's address to the network's {broadcast} address, so every device replies to the {victim}."],
+ ["Evil twin","A {rogue} access point broadcasting the same {SSID} as a legitimate network; it can be located with signal {triangulation}."],
+ ["Jamming attack","A DoS attack that floods the wireless band with electromagnetic {noise|interference}, so wireless devices in an area cannot {connect} while {wired} devices still work."],
+ ["Risk","Risk is the combination of {likelihood} and {impact}. A vulnerability that needs advanced skill to exploit has a lower {likelihood}."],
+ ["VPN policy","Lists the {roles} allowed to use the VPN, the authentication required (e.g. {MFA|public/private key|keys}), and prohibits {split} tunneling so every packet goes through the {encrypted|secure} tunnel."],
+ ["Wireless security","Disable {beacon} frames to hide the network, reduce {transmit} power to keep the signal inside, use {WPA3} encryption, and require users to authenticate with {EAP}."],
+ ["MAC filtering","Only devices on an approved {hardware} address list may join. It can be bypassed by MAC {spoofing}, but it still adds a {layer} of defense in depth."],
+ ["Port security","A {switch} control that limits which or how many MAC addresses can use a port; it prevents MAC {flooding}."],
+ ["Screened subnet (DMZ)","A lower-security zone between the {internet} and the {internal} network that holds an organization's public-{facing} servers, protected by a {firewall} on each side."],
+ ["VLAN","Created on {switches|switch}, a VLAN {logically} separates groups of devices that are {physically} connected to the same switch."],
+ ["Network segmentation","Dividing a network into smaller {isolated} segments so an attack on one cannot spread, which limits {lateral} movement and allows different security {policies} per segment."],
+ ["Stateless vs stateful","A stateless firewall filters using only packet {headers|header}. A stateful firewall also tracks the {state} of each connection. A next-generation firewall adds deep {packet} inspection and filtering by {application}."],
+ ["Access control list","An ordered list of rules. Rules are checked from the {top} down, the {first} matching rule is applied, and anything unmatched is blocked by the {implicit} deny."],
+ ["Firewall placement","Every network {segment} should have a firewall, and every point of {ingress} and egress between the internal network and the {internet} should have one."],
+ ["NIDS vs NIPS","A NIDS analyzes traffic and generates an {alert}. A NIPS can also {block|stop|halt} attacks by closing {ports}, blocking IP or MAC addresses, or rejecting protocols."],
+ ["SIEM","Collects logs from {multiple|many} sources and {correlates} events to find patterns that suggest an attack; analysts then follow {SOPs|procedures} to resolve or escalate."],
+ ["AI threshold","AI reports a {probability|percentage|likelihood} that activity is malicious. If the threshold is too {high}, real attacks are missed; too {low}, analysts get too many false {positives|alerts}."],
+ ["Signature-based detection","Compares traffic to a database of known {IoCs|signatures}. It is fast with high traffic {volume} and has almost no false {positives}, but it cannot detect {new|novel} attacks."],
+ ["Anomaly-based detection","Compares traffic to a {baseline} recorded on uncompromised systems; it works best when traffic is {consistent|predictable} and is preferred when {novel|new} attacks are likely."],
+ ["Hybrid detection","Combines signature and anomaly detection; best for {sensitive|critical} networks but the most {expensive} and generates more {alerts}."],
+ ["Network-based IoCs","Connections to known {malicious} IPs, unauthorized network {scans}, unusual spikes or slowdowns in {traffic}, and mismatched {port}-application traffic."]
+];
+const DECOYS = ["router","stateless","Telnet","WEP","subnet","hop","outbound","CIDR","payload","latency","cookie","SQL","proxy","bandwidth","hash","kernel","phishing","WPS"];
+
+let run = [], i = 0, score = 0, blanks = [], hints = 0, bankUsed = false, checked = false;
+CY.$("#start").onclick = async () => { await CY.ensurePlayer(); start(); };
+function start(){ run = CY.sample(DEFS, 8); i = 0; score = 0; CY.$("#intro").classList.add("hidden"); CY.$("#game").classList.remove("hidden"); load(); }
+function load(){
+  const [term, txt] = run[i]; blanks = []; hints = 0; bankUsed = false; checked = false;
+  CY.$("#n").textContent = i+1; CY.$("#sc").textContent = score; CY.$("#tt").textContent = `PATCH ${i+1} OF 8`;
+  CY.$("#term").textContent = term;
+  let k = 0;
+  CY.$("#def").innerHTML = CY.esc(txt).replace(/\{([^}]+)\}/g, (_, a) => {
+    const alts = a.split("|"); blanks.push(alts);
+    const w = Math.max(5, alts[0].length + 2);
+    return `<input data-b="${k}" size="${w}" autocomplete="off" spellcheck="false" aria-label="blank ${k+1}"><button class="btn sm ghost" data-h="${k++}" title="first letter (−10)" style="padding:0 6px;font-size:16px">?</button>`;
+  });
+  CY.$$("#def input").forEach(inp => inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); check(); } }));
+  CY.$$("#def [data-h]").forEach(b => b.onclick = () => {
+    const inp = CY.$(`#def input[data-b="${b.dataset.h}"]`);
+    inp.value = blanks[b.dataset.h][0][0]; inp.focus(); hints++; b.disabled = true; CY.beep("key");
+  });
+  CY.$("#bank").classList.add("hidden"); CY.$("#ctl").classList.remove("hidden"); CY.$("#res").classList.add("hidden");
+  CY.$("#def input").focus();
+}
+CY.$("#bankBtn").onclick = () => {
+  if (bankUsed) return; bankUsed = true; CY.beep("key");
+  const words = CY.shuffle(blanks.map(b => b[0]).concat(CY.sample(DECOYS, 4)));
+  CY.$("#bank").innerHTML = "WORD BANK: " + words.map(w => `<span>${CY.esc(w)}</span>`).join("");
+  CY.$("#bank").classList.remove("hidden");
+};
+function check(){
+  if (checked) return; checked = true;
+  const ins = CY.$$("#def input"); let right = 0;
+  ins.forEach((inp, k) => {
+    const ok = blanks[k].some(a => CY.close(inp.value, a));
+    inp.readOnly = true; inp.classList.add(ok ? "ok" : "no");
+    if (ok) right++; else inp.insertAdjacentHTML("afterend", `<span class="fix">→ ${CY.esc(blanks[k][0])}</span>`);
+  });
+  CY.$$("#def [data-h]").forEach(b => b.remove());
+  const pts = Math.max(0, Math.round(100 * right / blanks.length) - hints * 10 - (bankUsed ? 25 : 0));
+  score += pts; CY.$("#sc").textContent = score;
+  CY.beep(right === blanks.length ? "ok" : "bad");
+  CY.$("#resTxt").innerHTML = `${right}/${blanks.length} bytes restored · <span class="${pts >= 70 ? "hi" : "amber"}">+${pts}</span>`;
+  CY.$("#ctl").classList.add("hidden"); CY.$("#res").classList.remove("hidden");
+  CY.$("#next").textContent = i === 7 ? "FINISH ▸" : "NEXT ▸"; setTimeout(() => CY.$("#next").focus(), 50);
+}
+CY.$("#check").onclick = check;
+CY.$("#next").onclick = () => { i++; if (i < 8) load(); else CY.gameOver("patch", score, { again: start }); };
+</script>
+</body>
+</html>

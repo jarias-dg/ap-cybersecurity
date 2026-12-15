@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23000%22/%3E%3Ctext x=%222%22 y=%2213%22 font-family=%22monospace%22 font-size=%2213%22 fill=%22%233dff6e%22%3E%3E_%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HALL_OF_FAME — Unit 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cyber.css">
+<script src="../assets/config.js"></script>
+<script src="../assets/core.js"></script>
+<style>
+  table.hof td{font-size:15px}
+  table.hof td.pos{font-family:var(--dos);font-size:26px;width:60px;text-align:center}
+  table.hof tr.me td{background:rgba(61,255,110,.15)}
+  table.hof tr.p1 td.pos{color:var(--amber)}
+  .podium{display:flex;gap:14px;justify-content:center;align-items:flex-end;margin:10px 0 20px;flex-wrap:wrap}
+  .podium div{border:3px double var(--g);text-align:center;padding:10px 14px;min-width:180px;background:#000}
+  .podium .p1{border-color:var(--amber);min-height:150px}
+  .podium .p2{min-height:120px}.podium .p3{min-height:100px}
+  .podium b{display:block;font-family:var(--dos);font-size:40px;font-weight:400;line-height:1}
+  .podium .p1 b{color:var(--amber)}
+  .podium span{display:block}
+  .ctrl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>HALL_OF_FAME</h1>
+  <p class="dim mt0">Best score per game for every operator. OVERALL adds up each player's best in all 8 games (max <span id="mx"></span>).</p>
+  <div class="ctrl"><label style="margin:0">SECTION</label><select id="sec"></select><button class="btn sm" id="ref">REFRESH</button><span id="status" class="small dim"></span></div>
+  <div class="tabs" id="tabs" style="margin-top:14px"></div>
+  <div class="podium" id="pod"></div>
+  <div class="win"><div class="title" id="tt">RANKINGS</div><div class="tablewrap"><table class="dos hof" id="tbl"></table></div></div>
+</main>
+<script>
+CY.mountChrome({ title: "HALL_OF_FAME" });
+const GIDS = Object.keys(CY.GAMES);
+const TOTAL = GIDS.reduce((n,g) => n + CY.GAMES[g].max, 0);
+CY.$("#mx").textContent = TOTAL;
+let rows = [], view = "overall";
+CY.$("#sec").innerHTML = `<option value="">ALL SECTIONS</option>` + CY.CFG.SECTIONS.map(s => `<option>${CY.esc(s)}</option>`).join("");
+CY.$("#tabs").innerHTML = `<button data-v="overall" class="on">OVERALL</button>` + GIDS.map(g => `<button data-v="${g}">${CY.GAMES[g].name}</button>`).join("");
+CY.$$("#tabs button").forEach(b => b.onclick = () => { view = b.dataset.v; CY.$$("#tabs button").forEach(x => x.classList.toggle("on", x === b)); paint(); CY.beep("key"); });
+CY.$("#sec").onchange = paint;
+CY.$("#ref").onclick = load;
+async function load(){
+  CY.$("#status").innerHTML = "Connecting<span class='cursor'></span>";
+  const r = await CY.fetchBoard(); rows = r.rows || [];
+  CY.$("#status").innerHTML = r.remote ? `<span class="ok">● LIVE class board</span> · ${new Date().toLocaleTimeString()}` : `<span class="amber">● LOCAL ONLY</span> — the class board isn't connected yet, so you only see scores from this device.`;
+  paint();
+}
+function paint(){
+  const sec = CY.$("#sec").value;
+  const me = CY.player();
+  const filtered = rows.filter(r => !sec || r.section === sec);
+  let list;
+  if (view === "overall") {
+    const m = {};
+    filtered.forEach(r => {
+      const k = r.name + "|" + r.section;
+      m[k] = m[k] || { name: r.name, section: r.section, score: 0, games: 0, plays: 0 };
+      m[k].score += Number(r.best) || 0; m[k].games++; m[k].plays += Number(r.plays) || 0;
+    });
+    list = Object.values(m).map(x => ({ ...x, max: TOTAL }));
+  } else {
+    list = filtered.filter(r => r.game === view).map(r => ({ name: r.name, section: r.section, score: Number(r.best) || 0, plays: Number(r.plays) || 0, max: CY.GAMES[view].max }));
+  }
+  list.sort((a,b) => b.score - a.score || a.name.localeCompare(b.name));
+  CY.$("#tt").textContent = view === "overall" ? "OVERALL RANKINGS" : CY.GAMES[view].name + " · max " + CY.GAMES[view].max;
+  const pod = list.slice(0,3);
+  CY.$("#pod").innerHTML = [1,0,2].filter(i => pod[i]).map(i => `<div class="p${i+1}"><span class="dim">#${i+1}</span><b>${pod[i].score}</b><span class="hi">${CY.esc(pod[i].name)}</span><span class="small dim">${CY.esc(pod[i].section)}</span><span class="small amber">${CY.rankFor(100*pod[i].score/pod[i].max)}</span></div>`).join("");
+  CY.$("#tbl").innerHTML = `<tr><th>#</th><th>OPERATOR</th><th>SECTION</th><th>SCORE</th><th>RANK</th><th>${view === "overall" ? "GAMES" : "PLAYS"}</th></tr>` +
+    (list.length ? list.map((r,i) => `<tr class="${me && me.name === r.name && me.section === r.section ? "me" : ""} ${i===0?"p1":""}"><td class="pos">${i+1}</td><td class="hi">${CY.esc(r.name)}</td><td>${CY.esc(r.section)}</td><td>${r.score}</td><td class="amber">${CY.rankFor(100*r.score/r.max)}</td><td>${view === "overall" ? r.games + "/8" : r.plays}</td></tr>`).join("")
+      : `<tr><td colspan="6" class="dim center">No scores yet. Be the first operator on the board.</td></tr>`);
+}
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>

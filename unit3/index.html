@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23000%22/%3E%3Ctext x=%222%22 y=%2213%22 font-family=%22monospace%22 font-size=%2213%22 fill=%22%233dff6e%22%3E%3E_%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UNIT 3 // SECURING NETWORKS — AP Cybersecurity Study Terminal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cyber.css">
+<script src="../assets/config.js"></script>
+<script src="../assets/core.js"></script>
+<style>
+  #boot{padding:30px 22px}
+  .logo{font-size:13px;color:var(--g-hi)}
+  .sub{font-family:var(--dos);font-size:30px;letter-spacing:.3em;color:var(--g);margin:6px 0 0}
+  .menu-head{font-family:var(--dos);font-size:20px;color:var(--amber);margin:16px 10px 4px;letter-spacing:.12em}
+  .stats{font-family:var(--dos);font-size:20px}
+  .stats td{padding:0 10px 0 0}
+  @media (max-width:640px){.logo{font-size:7px}}
+</style>
+</head>
+<body>
+<div id="boot" class="boot"></div>
+
+<main id="main" class="wrap hidden">
+  <pre class="ascii logo">██╗   ██╗███╗   ██╗██╗████████╗     ██████╗ ██████╗
+██║   ██║████╗  ██║██║╚══██╔══╝    ██╔═████╗╚════██╗
+██║   ██║██╔██╗ ██║██║   ██║       ██║██╔██║ █████╔╝
+██║   ██║██║╚██╗██║██║   ██║       ████╔╝██║ ╚═══██╗
+╚██████╔╝██║ ╚████║██║   ██║       ╚██████╔╝██████╔╝
+ ╚═════╝ ╚═╝  ╚═══╝╚═╝   ╚═╝        ╚═════╝ ╚═════╝</pre>
+  <div class="sub">SECURING NETWORKS</div>
+  <p class="dim">AP Cybersecurity study terminal · Topics 3.1 – 3.5 · Use <kbd>↑</kbd><kbd>↓</kbd> + <kbd>ENTER</kbd>, or click.</p>
+
+  <div class="grid g2" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
+    <div class="win"><div class="title">C:\CYBER\UNIT3\*.*</div>
+      <ul class="menu" id="menu">
+        <li class="menu-head">// 01 STUDY</li>
+        <li><a href="notes.html"><span class="k">01</span>MANUAL.TXT<span class="d">Study notes for 3.1–3.5 + quiz checklist</span></a></li>
+        <li><a href="glossary.html"><span class="k">02</span>DICT.EXE<span class="d">Glossary search + flashcards</span></a></li>
+        <li class="menu-head">// 02 WORD GAMES</li>
+        <li><a href="deepscan.html"><span class="k">03</span>DEEP SCAN<span class="d">Krillion-style: deeper answers, higher rank</span></a></li>
+        <li><a href="cryptic.html"><span class="k">04</span>CRYPTIC.SYS<span class="d">Minute-cryptic clues</span></a></li>
+        <li><a href="passwd.html"><span class="k">05</span>PASSWD.EXE<span class="d">Wordle-style term cracker</span></a></li>
+        <li><a href="patch.html"><span class="k">06</span>PATCH.EXE<span class="d">Complete the definitions</span></a></li>
+        <li class="menu-head">// 03 OPS SIMULATORS</li>
+        <li><a href="firewall.html"><span class="k">07</span>FIREWALL.EXE<span class="d">Read + build ACLs, fire test packets</span></a></li>
+        <li><a href="hunt.html"><span class="k">08</span>THREAT_HUNT<span class="d">Find the IoC in the logs</span></a></li>
+        <li><a href="netmap.html"><span class="k">09</span>NETMAP<span class="d">Design the network: place the controls</span></a></li>
+        <li><a href="nightshift.html"><span class="k">10</span>NIGHTSHIFT<span class="d">Command-line text adventure</span></a></li>
+        <li class="menu-head">// 04 EXAM PREP</li>
+        <li><a href="frq.html"><span class="k">11</span>CASE_FILES<span class="d">FRQ practice with rubric self-check</span></a></li>
+        <li><a href="scores.html"><span class="k">12</span>HALL_OF_FAME<span class="d">Class scoreboard</span></a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="win alt"><div class="title">OPERATOR</div>
+        <div id="op"></div>
+      </div>
+      <div class="win alt"><div class="title">MISSION BRIEF</div>
+        <p class="mt0">Your Unit 3 quiz checks whether you can:</p>
+        <p>▸ <b class="hi">Identify</b> network attacks from what they look like (ARP poisoning, MAC flooding, DNS poisoning, smurf, evil twin, jamming, scans).<br>
+        ▸ <b class="hi">Assess risk</b> — likelihood × impact.<br>
+        ▸ <b class="hi">Choose controls</b> — wireless settings, router/switch/VPN policies, segmentation, firewalls.<br>
+        ▸ <b class="hi">Read &amp; write ACL rules</b> — first match wins, implicit deny.<br>
+        ▸ <b class="hi">Detect</b> — NIDS vs NIPS vs SIEM, signature vs anomaly vs hybrid, AI thresholds.<br>
+        ▸ Answer a short <b class="amber">FRQ</b> using evidence from sources.</p>
+        <p class="dim small">Suggested route: MANUAL → DICT → games → CASE_FILES.</p>
+      </div>
+      <div class="win alt"><div class="title">YOUR PERSONAL BESTS</div>
+        <table class="stats" id="bests"></table>
+      </div>
+    </div>
+  </div>
+  <p class="dim small center">Authorized training environment. Techniques shown here are for understanding defense only — never test them on real systems. · <a href="../index.html">C:\CYBER\</a></p>
+</main>
+
+<script>
+(function(){
+  const seen = sessionStorage.getItem("cy_booted");
+  const boot = CY.$("#boot"), main = CY.$("#main");
+  function show(){
+    boot.remove(); main.classList.remove("hidden");
+    CY.mountChrome({ title: "MAIN MENU", noEsc: true, keys: [["↑↓","Select"],["ENTER","Run"],["F2","Notes"],["F9","Hall of Fame"]] });
+    paintOp(); paintBests(); keys();
+  }
+  function paintOp(){
+    const p = CY.player();
+    CY.$("#op").innerHTML = p
+      ? `<p class="mt0">Logged in as <b class="hi">${CY.esc(p.name)}</b> <span class="pill">${CY.esc(p.section)}</span></p><button class="btn sm" id="chg">SWITCH USER</button>`
+      : `<p class="mt0 amber">No operator logged in. Log in so your scores reach the Hall of Fame.</p><button class="btn primary" id="chg">LOG IN</button>`;
+    CY.$("#chg").onclick = () => CY.loginModal(true).then(paintOp);
+  }
+  function paintBests(){
+    CY.$("#bests").innerHTML = Object.entries(CY.GAMES).map(([id,g]) => {
+      const b = CY.localBest(id);
+      const n = Math.round(10*b/g.max);
+      return `<tr><td>${g.name}</td><td class="dim">${"█".repeat(n)}${"░".repeat(10-n)}</td><td class="hi">${b}</td></tr>`;
+    }).join("");
+  }
+  function keys(){
+    const items = CY.$$("#menu a"); let i = 0; items[0].classList.add("sel");
+    document.addEventListener("keydown", e => {
+      if (document.querySelector(".modal-bg") || e.target.matches("input,select,textarea")) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault(); items[i].classList.remove("sel");
+        i = (i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length;
+        items[i].classList.add("sel"); items[i].scrollIntoView({block:"nearest"}); CY.beep("key");
+      } else if (e.key === "Enter") { location.href = items[i].href; }
+    });
+    items.forEach((a, k) => a.addEventListener("mouseenter", () => { items[i].classList.remove("sel"); i = k; a.classList.add("sel"); }));
+  }
+  if (seen) return show();
+  sessionStorage.setItem("cy_booted", "1");
+  CY.typeLines(boot, [
+    "PHOENIX-CYB BIOS v3.11  (C) GEMS AAQ IT DEPT",
+    "Memory test ............ 640K OK",
+    "Detecting NIC .......... eth0  MAC 00:1A:2B:3C:4D:5E",
+    "Loading ARP table ...... OK (no duplicate MACs)",
+    "Loading ACL ............ 12 rules + implicit deny",
+    "Mounting C:\\CYBER\\UNIT3 ... OK",
+    "",
+    "C:\\> CD CYBER\\UNIT3",
+    "C:\\CYBER\\UNIT3> RUN MENU.EXE",
+    "",
+    "[ press any key ]"
+  ], 12, () => setTimeout(show, 450));
+})();
+</script>
+</body>
+</html>
