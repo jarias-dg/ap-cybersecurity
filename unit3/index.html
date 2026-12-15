@@ -7,9 +7,9 @@
 <title>UNIT 3 // SECURING NETWORKS — AP Cybersecurity Study Terminal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/cyber.css">
-<script src="../assets/config.js"></script>
-<script src="../assets/core.js"></script>
+<link rel="stylesheet" href="../assets/cyber.css?v=2.0">
+<script src="../assets/config.js?v=2.0"></script>
+<script src="../assets/core.js?v=2.0"></script>
 <style>
   #boot{padding:30px 22px}
   .logo{font-size:13px;color:var(--g-hi)}
@@ -85,7 +85,7 @@
     CY.mountChrome({ title: "MAIN MENU", noEsc: true });
     paintVer(); paintOp(); paintBests(); keys();
   }
-  function paintVer(){ CY.$("#ver").textContent = "v" + CY.VERSION; }
+  function paintVer(){ CY.$("#ver").textContent = "v" + (CY.VERSION || ""); }
   function paintOp(){
     const p = CY.player();
     CY.$("#op").innerHTML = p
